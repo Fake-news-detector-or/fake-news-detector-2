@@ -1,0 +1,16 @@
+data/raw/*.csv
+data/processed/*.csv
+results/embeddings/*.npy
+results/embeddings/sbert_svm_manifest.json
+results/rnn/*.keras
+results/rnn/*.npz
+models/*.keras
+models/*.joblib
+models/*.pkl
+models/vocab.json
+demo_run/
+.ipynb_checkpoints/
+.pytest_cache/
+__pycache__/
+*.pyc
+.DS_Store

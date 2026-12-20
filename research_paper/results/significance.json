@@ -1,0 +1,18 @@
+{
+ "comparison": "Paper SVM (TF-IDF) vs Ours SVM (char cased)",
+ "n_test": 7718,
+ "f1_baseline": 0.9824207492795389,
+ "f1_improved": 0.9981303034661297,
+ "f1_gain": 0.015709554186590813,
+ "bootstrap_95ci_f1_gain": [
+  0.012718902535302523,
+  0.018853968126353933
+ ],
+ "mcnemar_exact": {
+  "only_baseline_correct": 4,
+  "only_improved_correct": 113,
+  "p_value": 9.245353271951797e-29
+ },
+ "errors_baseline": 122,
+ "errors_improved": 13
+}

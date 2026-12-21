@@ -1,0 +1,157 @@
+{
+  "model": "Character TF-IDF + subject-held-out Linear SVM",
+  "split_strategy": "subject-held-out-title-groups-v1",
+  "random_state": 42,
+  "test_definition": {
+    "held_out_fake_subject": "News",
+    "held_out_real_subject": "worldnews",
+    "interpretation": "Subject-held-out stress test; subject is a dataset category, not publisher identity."
+  },
+  "dataset": {
+    "raw_articles": 44889,
+    "unique_articles": 38826,
+    "duplicate_rows_removed": 6063,
+    "splits": {
+      "train": {
+        "articles": 16723,
+        "fake": 7389,
+        "fake_ratio": 0.4418465586318244,
+        "title_groups": 16669
+      },
+      "calibration": {
+        "articles": 1662,
+        "fake": 741,
+        "fake_ratio": 0.44584837545126355,
+        "title_groups": 1659
+      },
+      "validation": {
+        "articles": 1680,
+        "fake": 720,
+        "fake_ratio": 0.42857142857142855,
+        "title_groups": 1666
+      },
+      "test": {
+        "articles": 18760,
+        "fake": 9049,
+        "fake_ratio": 0.48235607675906184,
+        "title_groups": 18721
+      }
+    }
+  },
+  "selected_params": {
+    "C": 0.3,
+    "threshold": 0.5
+  },
+  "validation_search": [
+    {
+      "C": 0.1,
+      "macro_f1": 0.9987847222222221
+    },
+    {
+      "C": 0.3,
+      "macro_f1": 1.0
+    },
+    {
+      "C": 1.0,
+      "macro_f1": 1.0
+    }
+  ],
+  "train": {
+    "articles": 16723,
+    "accuracy": 0.9997608084673802,
+    "balanced_accuracy": 0.9997857295907435,
+    "precision": 0.9994589476531854,
+    "recall": 1.0,
+    "f1": 0.9997294006223786,
+    "macro_f1": 0.9997575421457371,
+    "roc_auc": 0.9999999855007167,
+    "brier": 0.0002473340764862546,
+    "mcc": 0.9995152018342133,
+    "confusion": [
+      [
+        9330,
+        4
+      ],
+      [
+        0,
+        7389
+      ]
+    ]
+  },
+  "validation": {
+    "articles": 1680,
+    "accuracy": 1.0,
+    "balanced_accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "macro_f1": 1.0,
+    "roc_auc": 1.0,
+    "brier": 0.0006051240852773145,
+    "mcc": 1.0,
+    "confusion": [
+      [
+        960,
+        0
+      ],
+      [
+        0,
+        720
+      ]
+    ]
+  },
+  "test": {
+    "articles": 18760,
+    "accuracy": 0.9251066098081023,
+    "balanced_accuracy": 0.9276367550442965,
+    "precision": 0.8660218348975293,
+    "recall": 0.9993369433086529,
+    "f1": 0.9279154481555589,
+    "macro_f1": 0.9249927232457866,
+    "roc_auc": 0.9988299836316059,
+    "brier": 0.057515329185187786,
+    "mcc": 0.8602724001523463,
+    "confusion": [
+      [
+        8312,
+        1399
+      ],
+      [
+        6,
+        9043
+      ]
+    ]
+  },
+  "lowercase_test": {
+    "articles": 18760,
+    "accuracy": 0.9420042643923241,
+    "balanced_accuracy": 0.943419810988217,
+    "precision": 0.9045634718975506,
+    "recall": 0.9835340921648801,
+    "f1": 0.9423972892842016,
+    "macro_f1": 0.94200156435013,
+    "roc_auc": 0.9936451775462144,
+    "brier": 0.052506797839236244,
+    "mcc": 0.8873503181747284,
+    "confusion": [
+      [
+        8772,
+        939
+      ],
+      [
+        149,
+        8900
+      ]
+    ]
+  },
+  "leakage_checks": {
+    "shared_title_groups": 0,
+    "shared_normalized_articles": 0
+  },
+  "limitations": [
+    "ISOT labels are dataset/source labels, not independent fact checks.",
+    "The held-out subject categories are dataset topics, not publisher identities, so this is not a publisher-disjoint evaluation.",
+    "Results on one ISOT collection do not establish accuracy on current news, unseen publishers, or other languages.",
+    "Training scores are in-sample diagnostics; validation selected C; the test set was not used for selection."
+  ]
+}

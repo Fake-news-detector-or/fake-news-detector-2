@@ -4,6 +4,10 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 MAX_MESSAGE_CHARS = 500
 FAQ = [
+    (["why 99", "why 100", "overfitting", "why is it always 99", "is it overfitting"],
+     "The live SVM uses a subject-held-out stress test and keeps repeated titles in one split. Its score gap is shown in the evaluation panel. ISOT has source and topic bias, and its subject categories are not publisher identities, so this does not prove real-world accuracy."),
+    (["ليه 99", "ليه دايما 99", "فيه اوفر فيتينج", "هل فيه overfitting"],
+     "أعدنا تدريب SVM بعد حذف المقالات المتطابقة وحجز فئات موضوع كاملة للاختبار، مع منع تداخل العناوين. ده اختبار أصعب، لكنه لا يثبت التعميم على مصادر جديدة؛ تصنيفات ISOT مش تدقيقًا مستقلًا للحقيقة."),
     (["what is attention", "translation attention", "how does attention work"],
      "For every Arabic word, the decoder scores the English encoder states. Softmax turns these scores into weights. The weighted sum is the context for that word."),
     (["what is jaccard", "jaccard similarity"],
@@ -21,7 +25,7 @@ FAQ = [
     (['how do i use this app', 'how to use this app', 'how do i use the website', 'what do i paste', 'how do i use it', 'how to use'],
      "Paste a headline and article text (or click 'Load random test article'), then press 'Analyze article'."),
     (['what dataset do you use', 'what dataset is this', 'what data do you use'],
-     'ISOT has English news articles. We use 38,586 after cleaning. Fake = 1, real = 0.'),
+     'The live SVM uses the original English ISOT Fake.csv and True.csv files. Exact duplicate articles are removed and repeated headlines stay in one split. Labels describe the dataset categories, not an independent fact-check.'),
     (['what are the limitations', 'what are the weaknesses', 'what are the drawbacks', 'can i trust this', 'is it always right', 'is this reliable'],
      'It can be wrong. It learned patterns in English ISOT articles. Check the original source, date and independent reporting before sharing.'),
     (['how are articles labeled', 'what do fake and real labels mean', 'who labelled the data'],
@@ -55,7 +59,7 @@ FAQ = [
     (['ما هي حدود المشروع', 'ما هي العيوب', 'هل يكشف الحقائق', 'ممكن يغلط', 'اثق فيه'],
      'ممكن يغلط لأنه اتعلم من أخبار إنجليزية في ISOT. راجع المصدر والتاريخ وقارن الخبر بمصادر مستقلة.'),
     (['ما هي البيانات', 'ما هو الداتاست', 'isot'],
-     'استخدمنا ٣٨٥٨٦ خبر إنجليزي من ISOT بعد التنظيف. المزيف ١ والحقيقي ٠.'),
+     'الموديل الحالي بيتدرب على ملفات ISOT الأصلية Fake.csv وTrue.csv. بنحذف المقالات المتطابقة ونحط العناوين المتكررة في نفس التقسيم. التسميات تصنيف الداتاست وليست فحص حقائق مستقلًا.'),
     (['كيف استخدم التطبيق', 'ازاي استخدم الموقع', 'كيف احلل مقال', 'ازاي استخدمه', 'اكتب ايه'],
      'الصق عنوانًا ونص مقال إنجليزي (أو اضغط «Load random test article») ثم اضغط «Analyze article».'),
     (['كيف تم وسم المقالات', 'ما معني fake و real', 'من وضع التسميات'],
@@ -96,10 +100,12 @@ FAQ = [
      'Search finds matching article openings with an inverted index, then ranks them by TF-IDF cosine similarity. Try election AND vote.'),
     (['how do recommendations work', 'similar news', 'recommendation list'],
      'We compare the opening of your article with other articles. Save results to personalize the next list.'),
-    (['what is the paper', 'what is the improvement', 'bonus'],
-     'We adapted one ISOT experiment from Dell’Oglio et al. (2026). We kept LinearSVC and replaced word TF-IDF with case-sensitive character groups of length 3 to 5.'),
+    (["what is the paper", "research paper", "what is the improvement", "bonus", "double bonus", "paper architecture"],
+     "Malarvizhi (JETIR, October 2026) joins word and character TF-IDF before a linear SVM. We added six writing-style features. On our 2,000 test articles accuracy rose from 98.70% to 99.45%. The published 99.81% used a different test set."),
+    (["ايه البونص", "الدبل بونص", "ايه الورقة", "عدلتوا ايه", "ايه التحسين"],
+     "ورقة أكتوبر 2026 دمجت الكلمات ومقاطع الحروف قبل SVM. أضفنا فرع لأسلوب الكتابة. على نفس ألفين خبر عندنا الدقة زادت من 98.70% إلى 99.45%. اختبار الورقة مختلف."),
     (['how accurate is the model', 'accuracy', 'test accuracy'],
-     'The saved character SVM scored 99.84% accuracy on the chronological ISOT test set. Check the test table below for each model. A single prediction is not an accuracy measurement.'),
+     'Check the subject-held-out stress test in the evaluation panel. A single prediction score is not a measurement of model accuracy, and the dataset labels are not independent fact checks.'),
     (['ازاي البحث بيشتغل', 'البحث'],
      'بندور على الكلمات بعد اختصارها لجذر تقريبي، وبنرتب الأخبار حسب تشابهها مع سؤالك.'),
     (['الترشيحات', 'الاخبار المشابهة'],
@@ -116,6 +122,13 @@ def normalize(text):
     text = text.lower().replace("’", "").replace("'", "")
     return " ".join(re.findall(r"\w+", text))
 
+def percent(score):
+    if score > 0.99995:
+        return ">99.99%"
+    if score < 0.00005:
+        return "<0.01%"
+    return f"{score:.2%}"
+
 def explain(data, arabic):
     if not isinstance(data, dict) or data.get("label") not in ("real", "fake"):
         return "حلل خبر الأول." if arabic else "Analyze an article first so I can explain the result."
@@ -130,16 +143,20 @@ def explain(data, arabic):
     used = data.get("used")
     if arabic:
         verdict = "مزيف" if label == "fake" else "حقيقي"
-        answer = f"بداية الخبر «{preview}». دخلت {count} كلمة، وبعد التنظيف الـLSTM استقبل {used}. توقع {model} إن الخبر {verdict} بنسبة {score:.2%}. ده توقع من أسلوب الكتابة."
+        answer = f"بداية الخبر «{preview}». دخلت {count} كلمة، وبعد التنظيف استقبل الموديل {used} كلمة. توقع {model} إن الخبر {verdict} بنسبة {percent(score)}. ده توقع من أسلوب الكتابة."
     else:
-        answer = f'Input “{preview}” ({count} words). LSTM received {used} cleaned tokens. {model} predicted {label} ({score:.2%}). This is a style prediction.'
+        answer = f'Input “{preview}” ({count} words). The model received {used} cleaned tokens. {model} predicted {label} ({percent(score)}). This is a style prediction.'
+    if data.get("reference") in ("real", "fake"):
+        answer += ("\nتصنيف الداتا " if arabic else "\nDataset label · ") + data["reference"]
+    if data.get("case_changed"):
+        answer += "\n" + ("النتيجة اتغيرت مع الحروف الصغيرة. راجع المصدر." if arabic else "Lowercase text flipped the decision. Check the source.")
     if data.get("translation"):
         answer += "\n" + str(data["translation"])
     models = data.get("models", {})
     if isinstance(models, dict):
         for name, row in models.items():
             if isinstance(row, dict) and isinstance(row.get("p_fake"), (float, int)):
-                answer += f"\n{name} • P(fake) {row['p_fake']:.2%}"
+                answer += f"\n{name} • P(fake) {percent(row['p_fake'])}"
     return answer
 
 class ProjectChatbot:
@@ -166,6 +183,10 @@ class ProjectChatbot:
             if name in question:
                 topic = name
                 break
+        if "99" in question or "overfitting" in question:
+            question = "فيه اوفر فيتينج" if arabic else "overfitting"
+        elif re.search(r"paper|bonus|الورقة|البونص", question):
+            question = "ايه البونص" if arabic else "bonus"
         if re.search(r"accuracy|accurate|دقه|دقة|دقته|دقتها", question):
             if topic is None and isinstance(state, dict) and question not in ["accuracy", "الدقة"]:
                 previous = state.get("topic")

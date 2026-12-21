@@ -29,7 +29,7 @@ def predict(bundle, texts):
 from pathlib import Path
 import pandas as pd
 from sklearn.metrics import classification_report, confusion_matrix
-from preprocessing import preprocess_heavy
+from .preprocessing import preprocess_heavy
 
 def analyze(bundle, text):
     model, vocabulary, settings = bundle

@@ -2,12 +2,17 @@ import re
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-from preprocessing import search_text
+from .preprocessing import search_text
 
 class NewsIndex:
     def __init__(self, folder):
         self.news = pd.read_csv(folder / "news.csv.gz")
-        self.test = self.news[self.news["split"] == "test"]
+        grouped_test = folder / "char_svm_subject_holdout_test.csv.gz"
+        self.test = (
+            pd.read_csv(grouped_test)
+            if grouped_test.is_file()
+            else self.news[self.news["split"] == "test"]
+        )
         summaries = self.news["content_clean"].str[:600].apply(search_text)
         self.vectorizer = TfidfVectorizer(sublinear_tf=True)
         self.matrix = self.vectorizer.fit_transform(summaries)

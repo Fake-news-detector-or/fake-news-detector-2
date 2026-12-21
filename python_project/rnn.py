@@ -95,7 +95,7 @@ class Translator(torch.nn.Module):
 
     def attend(self, hidden, encoded):
         scores = hidden @ encoded.transpose(1, 2)
-        weights = torch.softmax(scores, dim=-1)
+        weights = torch.softmax(scores / hidden.size(-1) ** 0.5, dim=-1)
         context = weights @ encoded
         combined = torch.cat([hidden, context], dim=-1)
         return self.output(combined), weights

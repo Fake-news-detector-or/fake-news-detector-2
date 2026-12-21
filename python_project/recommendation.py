@@ -1,6 +1,6 @@
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
-from preprocessing import search_text
+from .preprocessing import search_text
 
 class NewsRecommender:
     def __init__(self, index):
@@ -10,9 +10,13 @@ class NewsRecommender:
         self.method = "Article similarity using TF-IDF and cosine similarity"
         self.semantic_warning = None
 
-    def sample_test_article(self):
-        sample = self.index.test.sample(1).iloc[0]
-        return {"title": "", "text": sample["content_clean"]}
+    def sample_test_article(self, mode="random"):
+        pool = self.index.test
+        if mode == "balanced":
+            label = int(np.random.randint(2))
+            pool = pool[pool.label == label]
+        sample = pool.sample(1).iloc[0]
+        return {"title": "", "text": sample["content_clean"], "id": int(sample.name)}
 
     def collaborative_scores(self, session, favorites):
         self.sessions[session] = favorites

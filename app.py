@@ -5,26 +5,57 @@ import joblib
 import numpy as np
 from flask import Flask, jsonify, request, send_from_directory
 
+ROOT = Path(__file__).resolve().parent
+BACKEND = ROOT / "python_project"
+
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 
-import embedding
-import rnn
-import lstm
-from preprocessing import clean_light, preprocess_heavy
-from ranked_list import NewsIndex
-from recommendation import NewsRecommender
-from chatbot import ProjectChatbot, MAX_MESSAGE_CHARS
+from python_project import embedding, lstm, rnn
+from python_project.preprocessing import clean_light, preprocess_heavy
+from python_project.ranked_list import NewsIndex
+from python_project.recommendation import NewsRecommender
+from python_project.chatbot import ProjectChatbot, MAX_MESSAGE_CHARS
 
-ROOT = Path(__file__).resolve().parent
 BASE_NAME = "TF-IDF + Logistic Regression"
 LSTM_NAME = "LSTM"
 SBERT_NAME = "SBERT + SVM"
 IMPROVED_NAME = "Char TF-IDF (cased) + SVM"
 
+
+def load_improved_svm(folder):
+    subject_model = folder / "improved_svm_subject_holdout.joblib"
+    ready = all(
+        (folder / filename).is_file()
+        for filename in (
+            "improved_svm_subject_holdout.joblib",
+            "char_svm_subject_holdout_metrics.json",
+            "char_svm_subject_holdout_test.csv.gz",
+        )
+    )
+    return joblib.load(subject_model if ready else folder / "improved_svm.joblib")
+
+
+def has_subject_holdout_svm(folder):
+    return all(
+        (folder / filename).is_file()
+        for filename in (
+            "improved_svm_subject_holdout.joblib",
+            "char_svm_subject_holdout_metrics.json",
+            "char_svm_subject_holdout_test.csv.gz",
+        )
+    )
+
+
 class Predictor:
     def __init__(self, folder):
         self.metrics = json.loads((folder / "metrics.json").read_text(encoding="utf8"))
+        subject_metrics_path = folder / "char_svm_subject_holdout_metrics.json"
+        self.subject_holdout_metrics = (
+            json.loads(subject_metrics_path.read_text(encoding="utf8"))
+            if has_subject_holdout_svm(folder)
+            else None
+        )
         self.loaded = {}
         self.translator = rnn.load_translator(folder)
         self.errors = []
@@ -32,7 +63,7 @@ class Predictor:
             BASE_NAME: embedding.load_baseline,
             "BiRNN": rnn.load,
             LSTM_NAME: lstm.load,
-            IMPROVED_NAME: lambda path: joblib.load(path / "improved_svm.joblib"),
+            IMPROVED_NAME: load_improved_svm,
             SBERT_NAME: embedding.load_sbert
         }
         for name, load in loaders.items():
@@ -107,6 +138,12 @@ class Predictor:
             elif name == IMPROVED_NAME:
                 probability = embedding.predict_improved(bundle, content)
                 threshold = bundle["threshold"]
+                lower_score = embedding.predict_improved(bundle, content.lower())
+                details["case_check"] = {
+                    "original": probability,
+                    "lower": lower_score,
+                    "changed": bool((probability >= threshold) != (lower_score >= threshold))
+                }
                 fake, real = self._improved_top_words(content)
                 details["improved_top_fake"] = fake
                 details["improved_top_real"] = real
@@ -124,7 +161,11 @@ class Predictor:
         def validation_score(name):
             return scores.get(name, {}).get("validation", {}).get("macro_f1", -1)
 
-        primary = max(results, key=validation_score)
+        primary = (
+            IMPROVED_NAME
+            if self.subject_holdout_metrics is not None and IMPROVED_NAME in results
+            else max(results, key=validation_score)
+        )
         labels = {row["label"] for row in results.values()}
         phrase = "likely " + results[primary]["label"] + " news"
         agreement = "models agree" if len(labels) == 1 else "models disagree"
@@ -151,17 +192,24 @@ class Predictor:
         )
 
 def create_app(model_dir):
-    app = Flask(__name__, static_folder=None)
+    app = Flask(__name__, static_folder=str(ROOT / "web"), static_url_path="/static")
     app.config["MAX_CONTENT_LENGTH"] = 1000000
     pred = Predictor(model_dir)
-    assistant = ProjectChatbot(pred.metrics["models"])
+    chat_metrics = dict(pred.metrics["models"])
+    if pred.subject_holdout_metrics is not None:
+        chat_metrics[IMPROVED_NAME] = pred.subject_holdout_metrics["test"]
+    assistant = ProjectChatbot(chat_metrics)
     index_data = NewsIndex(model_dir)
     recommender = NewsRecommender(index_data)
     recommendation_error = None
 
     @app.get("/")
     def index():
-        return send_from_directory(ROOT, "index.html")
+        return send_from_directory(ROOT / "web", "index.html")
+
+    @app.get("/bonus.pdf")
+    def bonus_pdf():
+        return send_from_directory(ROOT, "bonus.pdf")
 
     @app.get("/api/health")
     def health():
@@ -169,6 +217,7 @@ def create_app(model_dir):
                        improved_svm=IMPROVED_NAME in pred.loaded, sbert_svm=SBERT_NAME in pred.loaded,
                        demo=bool(pred.metrics and pred.metrics.get("demo")), errors=pred.errors,
                        chatbot=True, birnn="BiRNN" in pred.loaded,
+                       subject_holdout_svm=pred.subject_holdout_metrics is not None,
                        recommendations_available=recommender is not None,
                        recommendation_documents=recommender.document_count if recommender else 0,
                        recommendation_error=recommendation_error,
@@ -177,13 +226,18 @@ def create_app(model_dir):
 
     @app.get("/api/metrics")
     def metrics():
-        return (jsonify(pred.metrics), 200) if pred.metrics else (jsonify(error="No metrics yet."), 404)
+        if not pred.metrics:
+            return jsonify(error="No metrics yet."), 404
+        payload = dict(pred.metrics)
+        if pred.subject_holdout_metrics is not None:
+            payload["current_model"] = pred.subject_holdout_metrics
+        return jsonify(payload)
 
     @app.get("/api/sample")
     def sample():
         if recommender is None:
             return jsonify(error=f"Test samples are unavailable: {recommendation_error}"), 503
-        return jsonify(recommender.sample_test_article())
+        return jsonify(recommender.sample_test_article(request.args.get("mode")))
 
     @app.post("/api/predict")
     def predict():
@@ -196,7 +250,14 @@ def create_app(model_dir):
         if not text:
             return jsonify(error="Paste the article text first."), 400
         try:
-            return jsonify(pred.predict(str(d.get("title", ""))[:500], text[:50000]))
+            title = str(d.get("title", ""))[:500]
+            result = pred.predict(title, text[:50000])
+            sample_id = d.get("sample_id")
+            if type(sample_id) is int and sample_id in index_data.test.index:
+                row = index_data.test.loc[sample_id]
+                if not title and clean_light(text[:50000]).strip(". ") == row.content_clean.strip(". "):
+                    result["reference"] = "fake" if row.label == 1 else "real"
+            return jsonify(result)
         except ValueError as e:
             return jsonify(error=str(e)), 400
 
@@ -245,7 +306,7 @@ def create_app(model_dir):
 
 
 if __name__ == "__main__":
-    app = create_app(ROOT / "models")
+    app = create_app(BACKEND / "models")
     port = int(os.environ.get("NEWS_PORT", "5097"))
     if os.environ.get("NEWS_BROWSER") == "1":
         import threading

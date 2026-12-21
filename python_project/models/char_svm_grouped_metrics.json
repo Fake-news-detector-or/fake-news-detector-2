@@ -1,0 +1,151 @@
+{
+  "model": "Character TF-IDF + regularized Linear SVM",
+  "split_strategy": "stratified-title-groups-v2",
+  "random_state": 42,
+  "dataset": {
+    "raw_articles": 44889,
+    "unique_articles": 38826,
+    "duplicate_rows_removed": 6063,
+    "splits": {
+      "train": {
+        "articles": 27738,
+        "fake": 12771,
+        "fake_ratio": 0.46041531473069436,
+        "title_groups": 27661
+      },
+      "calibration": {
+        "articles": 2774,
+        "fake": 1276,
+        "fake_ratio": 0.45998558038932946,
+        "title_groups": 2765
+      },
+      "validation": {
+        "articles": 2772,
+        "fake": 1260,
+        "fake_ratio": 0.45454545454545453,
+        "title_groups": 2761
+      },
+      "test": {
+        "articles": 5542,
+        "fake": 2592,
+        "fake_ratio": 0.4677011909058102,
+        "title_groups": 5528
+      }
+    }
+  },
+  "selected_params": {
+    "C": 1.0,
+    "threshold": 0.5
+  },
+  "validation_search": [
+    {
+      "C": 0.1,
+      "macro_f1": 0.9963629130494795
+    },
+    {
+      "C": 0.3,
+      "macro_f1": 0.9985449735449736
+    },
+    {
+      "C": 1.0,
+      "macro_f1": 0.998908802184705
+    }
+  ],
+  "train": {
+    "articles": 27738,
+    "accuracy": 1.0,
+    "balanced_accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "macro_f1": 1.0,
+    "roc_auc": 1.0,
+    "brier": 2.9449519405153245e-05,
+    "mcc": 1.0,
+    "confusion": [
+      [
+        14967,
+        0
+      ],
+      [
+        0,
+        12771
+      ]
+    ]
+  },
+  "validation": {
+    "articles": 2772,
+    "accuracy": 0.9989177489177489,
+    "balanced_accuracy": 0.998941798941799,
+    "precision": 0.9984139571768438,
+    "recall": 0.9992063492063492,
+    "f1": 0.9988099960333201,
+    "macro_f1": 0.998908802184705,
+    "roc_auc": 0.9999973754934073,
+    "brier": 0.0008736436074224599,
+    "mcc": 0.9978178686811603,
+    "confusion": [
+      [
+        1510,
+        2
+      ],
+      [
+        1,
+        1259
+      ]
+    ]
+  },
+  "test": {
+    "articles": 5542,
+    "accuracy": 0.9996391194514616,
+    "balanced_accuracy": 0.9996376072400084,
+    "precision": 0.9996141975308642,
+    "recall": 0.9996141975308642,
+    "f1": 0.9996141975308642,
+    "macro_f1": 0.9996376072400084,
+    "roc_auc": 0.9999772441933459,
+    "brier": 0.0007155849094439347,
+    "mcc": 0.9992752144800168,
+    "confusion": [
+      [
+        2949,
+        1
+      ],
+      [
+        1,
+        2591
+      ]
+    ]
+  },
+  "lowercase_test": {
+    "articles": 5542,
+    "accuracy": 0.9539877300613497,
+    "balanced_accuracy": 0.9508101851851851,
+    "precision": 1.0,
+    "recall": 0.9016203703703703,
+    "f1": 0.9482653682288497,
+    "macro_f1": 0.9534178181517928,
+    "roc_auc": 0.9997761037874031,
+    "brier": 0.032908740348695203,
+    "mcc": 0.9109800131025158,
+    "confusion": [
+      [
+        2950,
+        0
+      ],
+      [
+        255,
+        2337
+      ]
+    ]
+  },
+  "leakage_checks": {
+    "shared_title_groups": 0,
+    "shared_normalized_articles": 0
+  },
+  "limitations": [
+    "ISOT labels are dataset/source labels, not independent fact checks.",
+    "This random title-grouped split does not establish generalization to unseen publishers, topics, or languages.",
+    "Training scores are in-sample diagnostics; validation selected C; the test set was not used for selection."
+  ]
+}

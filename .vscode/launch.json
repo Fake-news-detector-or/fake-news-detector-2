@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Fake News Detector",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/app.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "env": {
+        "NEWS_BROWSER": "1",
+        "NEWS_PORT": "5098",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      }
+    }
+  ]
+}

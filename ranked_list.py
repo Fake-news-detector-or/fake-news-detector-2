@@ -1,0 +1,62 @@
+import re
+import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+from preprocessing import search_text
+
+class NewsIndex:
+    def __init__(self, folder):
+        self.news = pd.read_csv(folder / "news.csv.gz")
+        self.test = self.news[self.news["split"] == "test"]
+        summaries = self.news["content_clean"].str[:600].apply(search_text)
+        self.vectorizer = TfidfVectorizer(sublinear_tf=True)
+        self.matrix = self.vectorizer.fit_transform(summaries)
+        self.columns = self.matrix.tocsc()
+
+    def documents(self, term):
+        column = self.vectorizer.vocabulary_.get(term)
+        if column is None:
+            return set()
+        return set(self.columns.getcol(column).indices)
+
+    def search(self, query, method="cosine"):
+        parts = re.split(r"\s+(AND|OR|NOT)\s+", query.strip())
+        matches = set()
+        positive = []
+        operation = "OR"
+        for part in parts:
+            if part in ("AND", "OR", "NOT"):
+                operation = part
+                continue
+            for term in search_text(part).split():
+                docs = self.documents(term)
+                if operation == "NOT":
+                    matches -= docs
+                elif operation == "AND":
+                    matches &= docs
+                else:
+                    matches |= docs
+                if operation != "NOT":
+                    positive.append(term)
+
+        vector = self.vectorizer.transform([" ".join(positive)])
+        if method == "jaccard":
+            query_terms = {self.vectorizer.vocabulary_.get(t, t) for t in positive}
+            scores = {}
+            for i in matches:
+                start, end = self.matrix.indptr[i:i + 2]
+                terms = set(self.matrix.indices[start:end])
+                scores[i] = len(terms & query_terms) / len(terms | query_terms)
+        else:
+            scores = cosine_similarity(vector, self.matrix)[0]
+        ranked = sorted(matches, key=lambda i: (-scores[i], i))
+        return [self.item(i, scores[i]) for i in ranked[:5]]
+
+    def item(self, index, score):
+        article = self.news.iloc[index]
+        return {
+            "id": int(index),
+            "similarity": float(score),
+            "label": "fake" if article["label"] == 1 else "real",
+            "snippet": article["content_clean"][:320]
+        }

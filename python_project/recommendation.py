@@ -23,13 +23,28 @@ class NewsRecommender:
         if len(self.sessions) > 100:
             self.sessions.pop(next(iter(self.sessions)))
         history = list(self.sessions.values())
-        articles = sorted({i for row in history for i in row})
+        article_set = set()
+        for row in history:
+            for i in row:
+                article_set.add(i)
+        articles = sorted(article_set)
         scores = np.zeros(self.document_count)
         if not favorites or len(history) < 2:
             return scores
 
-        ratings = np.array([[int(i in row) for i in articles] for row in history])
-        selected = [articles.index(i) for i in favorites]
+        rating_rows = []
+        for row in history:
+            row_values = []
+            for i in articles:
+                if i in row:
+                    row_values.append(1)
+                else:
+                    row_values.append(0)
+            rating_rows.append(row_values)
+        ratings = np.array(rating_rows)
+        selected = []
+        for i in favorites:
+            selected.append(articles.index(i))
         similarity = cosine_similarity(ratings.T[selected], ratings.T)
         scores[articles] = similarity.mean(axis=0)
         scores[favorites] = 0

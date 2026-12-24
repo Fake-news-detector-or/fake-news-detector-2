@@ -5,7 +5,10 @@ import torch
 def load_vocabulary(folder):
     path = folder / "birnn_vocab.json"
     words = json.loads(path.read_text(encoding="utf8"))
-    return {word: index for index, word in enumerate(words)}
+    vocabulary = {}
+    for index, word in enumerate(words):
+        vocabulary[word] = index
+    return vocabulary
 
 def encode(texts, vocabulary, max_length):
     sequences = []
@@ -16,7 +19,10 @@ def encode(texts, vocabulary, max_length):
             ids.append(vocabulary.get(word, 1))
         sequences.append(ids or [1])
 
-    lengths = torch.tensor([len(ids) for ids in sequences])
+    length_list = []
+    for ids in sequences:
+        length_list.append(len(ids))
+    lengths = torch.tensor(length_list)
     width = int(lengths.max())
     batch = torch.zeros((len(texts), width), dtype=torch.long)
     for row, ids in enumerate(sequences):
@@ -30,12 +36,23 @@ def _make_model(config, checkpoint_state, torch):
     class BiRNNClassifier(torch.nn.Module):
         def __init__(self):
             super().__init__()
-            rnn_class = {"RNN": torch.nn.RNN, "GRU": torch.nn.GRU, "LSTM": torch.nn.LSTM}[config["cell"]]
+            if config["cell"] == "RNN":
+                rnn_class = torch.nn.RNN
+            elif config["cell"] == "GRU":
+                rnn_class = torch.nn.GRU
+            elif config["cell"] == "LSTM":
+                rnn_class = torch.nn.LSTM
+            else:
+                raise KeyError(config["cell"])
+            if config["num_layers"] > 1:
+                rnn_dropout = config["dropout"]
+            else:
+                rnn_dropout = 0.0
             self.cell = config["cell"]
             self.emb = torch.nn.Embedding(config["vocab"], config["emb"], padding_idx=0)
             self.rnn = rnn_class(config["emb"], config["hid"], num_layers=config["num_layers"],
                                  bidirectional=True, batch_first=True,
-                                 dropout=config["dropout"] if config["num_layers"] > 1 else 0.0)
+                                 dropout=rnn_dropout)
             self.drop = torch.nn.Dropout(config["dropout"])
             self.fc = torch.nn.Linear(config["hid"] * 2, 1)
 
@@ -83,7 +100,10 @@ for phrase in list(phrases) + list(phrases.values()):
             words.append(word)
 
 def ids(text):
-    return [words.index(word) for word in text.split()]
+    result = []
+    for word in text.split():
+        result.append(words.index(word))
+    return result
 
 class Translator(torch.nn.Module):
     def __init__(self):

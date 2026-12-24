@@ -46,7 +46,9 @@ class NewsIndex:
 
         vector = self.vectorizer.transform([" ".join(positive)])
         if method == "jaccard":
-            query_terms = {self.vectorizer.vocabulary_.get(t, t) for t in positive}
+            query_terms = set()
+            for term in positive:
+                query_terms.add(self.vectorizer.vocabulary_.get(term, term))
             scores = {}
             for i in matches:
                 start, end = self.matrix.indptr[i:i + 2]
@@ -55,13 +57,20 @@ class NewsIndex:
         else:
             scores = cosine_similarity(vector, self.matrix)[0]
         ranked = sorted(matches, key=lambda i: (-scores[i], i))
-        return [self.item(i, scores[i]) for i in ranked[:5]]
+        results = []
+        for i in ranked[:5]:
+            results.append(self.item(i, scores[i]))
+        return results
 
     def item(self, index, score):
         article = self.news.iloc[index]
+        if article["label"] == 1:
+            label = "fake"
+        else:
+            label = "real"
         return {
             "id": int(index),
             "similarity": float(score),
-            "label": "fake" if article["label"] == 1 else "real",
+            "label": label,
             "snippet": article["content_clean"][:320]
         }

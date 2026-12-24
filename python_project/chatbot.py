@@ -1,214 +1,583 @@
-import re
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
+# -*- coding: utf-8 -*-
+"""
+ProjectChatbot - Drop-in replacement for the previous Fake News project chatbot.
 
-MAX_MESSAGE_CHARS = 500
-FAQ = [
-    (["why 99", "why 100", "overfitting", "why is it always 99", "is it overfitting"],
-     "The live SVM uses a subject-held-out stress test and keeps repeated titles in one split. Its score gap is shown in the evaluation panel. ISOT has source and topic bias, and its subject categories are not publisher identities, so this does not prove real-world accuracy."),
-    (["ليه 99", "ليه دايما 99", "فيه اوفر فيتينج", "هل فيه overfitting"],
-     "أعدنا تدريب SVM بعد حذف المقالات المتطابقة وحجز فئات موضوع كاملة للاختبار، مع منع تداخل العناوين. ده اختبار أصعب، لكنه لا يثبت التعميم على مصادر جديدة؛ تصنيفات ISOT مش تدقيقًا مستقلًا للحقيقة."),
-    (["what is attention", "translation attention", "how does attention work"],
-     "For every Arabic word, the decoder scores the English encoder states. Softmax turns these scores into weights. The weighted sum is the context for that word."),
-    (["what is jaccard", "jaccard similarity"],
-     "Jaccard divides the number of shared terms by the number of distinct terms in either text. It ignores repeated words."),
-    (["what is an inverted index", "what are postings"],
-     "An inverted index links each term to a list of document IDs. AND intersects lists, OR combines them and NOT removes matching documents."),
-    (["ما هو الانتباه", "اشرح attention", "يعني ايه attention"],
-     "مع كل كلمة عربي، الـDecoder بيحسب أوزان لكلمات الجملة الإنجليزية. مجموع أوزان كل صف واحد. الجدول بيشرح الترجمة بس."),
-    (["encoder decoder", "what is seq2seq", "how do you translate", "what is decoding"],
-     "A GRU encoder reads the English result. A GRU decoder generates Arabic words until the end token. This demo learned four phrases."),
-    (["ايه هو الانكودر", "ازاي بتترجم", "اشرح الديكودر"],
-     "الـEncoder بيقرأ عبارة النتيجة والـDecoder بيولدها بالعربي كلمة كلمة. المثال اتدرب على أربع عبارات بس."),
-    (['what is this project about', 'what is this project', 'what does this app do', 'what is this', 'whats this', 'what is it', 'what do you do', 'what can you do', 'what can u do', 'whats dis', 'what is this project', 'help', 'what is this app'],
-     'This app estimates whether an English news article looks real or fake. Paste the article or load a sample, then click Analyze article. The prediction is based on writing patterns, not verified facts.'),
-    (['how do i use this app', 'how to use this app', 'how do i use the website', 'what do i paste', 'how do i use it', 'how to use'],
-     "Paste a headline and article text (or click 'Load random test article'), then press 'Analyze article'."),
-    (['what dataset do you use', 'what dataset is this', 'what data do you use'],
-     'The live SVM uses the original English ISOT Fake.csv and True.csv files. Exact duplicate articles are removed and repeated headlines stay in one split. Labels describe the dataset categories, not an independent fact-check.'),
-    (['what are the limitations', 'what are the weaknesses', 'what are the drawbacks', 'can i trust this', 'is it always right', 'is this reliable'],
-     'It can be wrong. It learned patterns in English ISOT articles. Check the original source, date and independent reporting before sharing.'),
-    (['how are articles labeled', 'what do fake and real labels mean', 'who labelled the data'],
-     "ISOT labels come from the original dataset: Fake.csv articles are label 1 and True.csv articles are label 0. They reflect the dataset's source labels, not an independent fact-check of every story."),
-    (['which models are available', 'what are the models', 'what models do you use', 'models'],
-     'Available models — TF-IDF + Logistic Regression, BiRNN, LSTM, SBERT + SVM, Char TF-IDF + SVM.'),
-    (['does it work on arabic', 'does it work on arabic news', 'does it support arabic'],
-     'The fake-news models are trained and evaluated on English ISOT articles only, so they are not validated for Arabic or other languages.'),
-    (['what is nlp', 'what is natural language processing', 'define nlp'],
-     'NLP (Natural Language Processing) is the field that helps computers work with human text and speech — for example classifying an article, retrieving documents, translating, or chatting.'),
-    (['what is tf idf', 'what is tfidf', 'what is tf-idf'],
-     'TF-IDF scores each word (or n-gram) by how often it appears in a document (TF) multiplied by how rare it is across all documents (IDF), so very common words score low and topic words score high.'),
-    (['what is svm', 'what is a linear svm', 'what is support vector machine'],
-     'A Support Vector Machine (SVM) is a supervised classifier that finds the boundary with the widest margin between classes.'),
-    (['what is logistic regression', 'explain logistic regression', 'define logistic regression'],
-     'Logistic regression is a linear classifier: it takes a weighted sum of the features, turns it into a probability with the sigmoid function, and picks a class using a threshold.'),
-    (['what is naive bayes', 'what is multinomial naive bayes', 'explain naive bayes'],
-     "Multinomial Naive Bayes is a probabilistic classifier that counts how often each word appears in each class and applies Bayes' theorem, assuming words are independent given the class (a 'naive' assumption)."),
-    (['what is lstm', 'what is an lstm', 'what is long short term memory'],
-     'An LSTM (Long Short-Term Memory) is a recurrent neural network built to keep information over long sequences.'),
-    (['what is rnn', 'what is a recurrent neural network', 'explain rnn'],
-     'A recurrent neural network (RNN) processes a sequence step by step and carries a hidden state from one token to the next, so word order matters.'),
-    (['what is an embedding', 'what are embeddings', 'what is word embedding'],
-     'An embedding is a dense vector of numbers that represents a word or a whole sentence so texts with similar meaning sit close together.'),
-    (['what is precision', 'what is recall', 'what is f1'],
-     'Accuracy = correct predictions ÷ all predictions.'),
-    (['what is fake news', 'what is fake news detection', 'define fake news'],
-     'Fake news here means news-like articles labelled fake in the ISOT dataset (Fake.csv), as opposed to real articles (True.csv).'),
-    (['ما هو هذا المشروع', 'عن ماذا المشروع', 'ما هذا التطبيق', 'ايه ده', 'ده بيعمل ايه', 'ايه المشروع', 'انت مين'],
-     'ده مشروع بيحلل أسلوب كتابة الأخبار الإنجليزية وبيتوقع إذا كان الخبر حقيقي أو مزيف. جرّب مثال جاهز أو الصق خبر واضغط Analyze article. النتيجة توقع ومحتاجة مراجعة المصدر.'),
-    (['ما هي حدود المشروع', 'ما هي العيوب', 'هل يكشف الحقائق', 'ممكن يغلط', 'اثق فيه'],
-     'ممكن يغلط لأنه اتعلم من أخبار إنجليزية في ISOT. راجع المصدر والتاريخ وقارن الخبر بمصادر مستقلة.'),
-    (['ما هي البيانات', 'ما هو الداتاست', 'isot'],
-     'الموديل الحالي بيتدرب على ملفات ISOT الأصلية Fake.csv وTrue.csv. بنحذف المقالات المتطابقة ونحط العناوين المتكررة في نفس التقسيم. التسميات تصنيف الداتاست وليست فحص حقائق مستقلًا.'),
-    (['كيف استخدم التطبيق', 'ازاي استخدم الموقع', 'كيف احلل مقال', 'ازاي استخدمه', 'اكتب ايه'],
-     'الصق عنوانًا ونص مقال إنجليزي (أو اضغط «Load random test article») ثم اضغط «Analyze article».'),
-    (['كيف تم وسم المقالات', 'ما معني fake و real', 'من وضع التسميات'],
-     'تسميات ISOT تأتي من الداتاست الأصلي: مقالات Fake.csv تسميتها 1 والمقالات الحقيقية True.csv تسميتها 0، ونحوّلها إلى 1 = fake و0 = real. تعكس مصدر الداتاست ولا تمثل فحص حقائق مستقلًا لكل مقالة.'),
-    (['ايه الموديلات المتاحة', 'الموديلات ايه'],
-     'الموديلات المتاحة — TF-IDF + Logistic Regression, BiRNN, LSTM, SBERT + SVM, Char TF-IDF + SVM.'),
-    (['هل يعمل على العربيه', 'هل يدعم العربيه', 'ما هي اللغات المدعومه'],
-     'موديلات كشف الأخبار مدربة ومقيّمة على مقالات ISOT الإنجليزية فقط، لذا ليست مجربة على العربية أو غيرها. مساعد المحادثة نفسه يفهم أسئلة عربية شائعة، لكن المصنف إنجليزي فقط.'),
-    (['ما هو nlp', 'ما هو معالجه اللغه الطبيعيه', 'ما هي معالجه اللغات الطبيعيه'],
-     'NLP (معالجة اللغات الطبيعية) مجال يجعل الحاسب يتعامل مع النصوص والكلام البشري: تصنيف المقالات، الاسترجاع، الترجمة، والمحادثة.'),
-    (['ما هو tf-idf', 'ما هو tfidf', 'ما هو tf idf'],
-     'TF-IDF يعطي كل كلمة (أو n-gram) وزنًا = تكرارها في المقالة (TF) مضروبًا في ندرتها بين كل المقالات (IDF)، فالكلمات الشائعة وزنها منخفض والكلمات المميزة وزنها مرتفع.'),
-    (['ما هو svm', 'ما هو الـ svm', 'ما هو support vector machine'],
-     'Support Vector Machine (SVM) مصنف خاضع للإشراف يبحث عن الحد الفاصل بأكبر هامش بين الفئتين.'),
-    (['ما هو logistic regression', 'ما هو الانحدار اللوجستي', 'اشرح logistic regression'],
-     'Logistic Regression مصنف خطي يحول مجموعًا موزونًا للخصائص إلى احتمال عبر دالة sigmoid ثم يقرر الفئة بعتبة.'),
-    (['ما هو naive bayes', 'ما هو naive bayes classifier', 'ما هو multinomial naive bayes'],
-     'Multinomial Naive Bayes مصنف احتمالي يعد تكرار كل كلمة في كل فئة ويطبق مبرهنة Bayes بافتراض «ساذج» أن الكلمات مستقلة عن بعضها داخل الفئة.'),
-    (['ما هو lstm', 'ما هو الـ lstm', 'ما هو long short term memory'],
-     'LSTM (Long Short-Term Memory) شبكة عصبية متكررة مصممة للاحتفاظ بالمعلومة عبر تسلسلات طويلة.'),
-    (['ما هو rnn', 'ما هي الشبكه العصبيه المتكرره', 'ما هو recurrent neural network'],
-     'الشبكة العصبية المتكررة (RNN) تعالج التسلسل خطوة بخطوة وتنقل حالة مخفية (hidden state) من كلمة إلى التالية، لذلك يهم الترتيب.'),
-    (['ما هو الـ embedding', 'ما هي embeddings', 'ما هو word embedding'],
-     'الـ embedding متجه كثيف من الأرقام يمثل كلمة أو جملة كاملة بحيث تقترب المعاني المتشابهة.'),
-    (['ما معني الدقه', 'ما هو الـ precision', 'ما هو الـ recall'],
-     'الدقة Accuracy = عدد التوقعات الصحيحة ÷ كل التوقعات.'),
-    (['ما هو fake news', 'ما هي الاخبار المزيفه', 'ما معني fake news'],
-     '«الأخبار المزيفة» هنا تعني المقالات الشبيهة بالأخبار الموسومة fake في داتاست ISOT (Fake.csv) مقابل المقالات الحقيقية (True.csv).'),
-    (['what is stemming', 'stemming'],
-     'Stemming reduces related words to a shared stem. Our search matches voting and votes this way.'),
-    (["what is preprocessing", "how do you clean text", "preprocessing steps"],
-     "We remove links and source tags. For the recurrent models we also lowercase, remove stop words and lemmatize. Search uses stemming to match related terms."),
-    (["what is collaborative filtering", "item item cf", "what is cf"],
-     "Each tab is one row and each saved article is a column. When tabs save some of the same articles, cosine similarity helps suggest new articles."),
-    (["يعني ايه تنظيف النص", "ازاي بتنضف الخبر"],
-     "بنشيل الروابط وعلامات المصدر. للموديلات المتكررة بنوحّد حالة الحروف ونشيل الكلمات الشائعة ونرجّع الكلمات لصيغتها الأساسية."),
-    (['what is ir', 'ranked list', 'what is ranking', 'what is a ranked list', 'how does search work'],
-     'Search finds matching article openings with an inverted index, then ranks them by TF-IDF cosine similarity. Try election AND vote.'),
-    (['how do recommendations work', 'similar news', 'recommendation list'],
-     'We compare the opening of your article with other articles. Save results to personalize the next list.'),
-    (["what is the paper", "research paper", "what is the improvement", "bonus", "double bonus", "paper architecture"],
-     "Malarvizhi (JETIR, October 2026) joins word and character TF-IDF before a linear SVM. We added six writing-style features. On our 2,000 test articles accuracy rose from 98.70% to 99.45%. The published 99.81% used a different test set."),
-    (["ايه البونص", "الدبل بونص", "ايه الورقة", "عدلتوا ايه", "ايه التحسين"],
-     "ورقة أكتوبر 2026 دمجت الكلمات ومقاطع الحروف قبل SVM. أضفنا فرع لأسلوب الكتابة. على نفس ألفين خبر عندنا الدقة زادت من 98.70% إلى 99.45%. اختبار الورقة مختلف."),
-    (['how accurate is the model', 'accuracy', 'test accuracy'],
-     'Check the subject-held-out stress test in the evaluation panel. A single prediction score is not a measurement of model accuracy, and the dataset labels are not independent fact checks.'),
-    (['ازاي البحث بيشتغل', 'البحث'],
-     'بندور على الكلمات بعد اختصارها لجذر تقريبي، وبنرتب الأخبار حسب تشابهها مع سؤالك.'),
-    (['الترشيحات', 'الاخبار المشابهة'],
-     'بنقارن بداية الخبر بأخبار تانية، ولو حفظت أخبار بناخدها في الاعتبار.'),
-    (['الدقة كام', 'دقة الموديل'],
-     'الدقة في جدول الاختبار تحت. نسبة الخبر الواحد بتوضح توقع الموديل للخبر ده بس.'),
-    (['ازاي الشات بيشتغل', 'انت بتشتغل ازاي'],
-     'بفهم الأسئلة المتكررة بالتشابه، وبقرأ آخر نتيجة من الصفحة.'),
-    (['how does the chatbot work', 'who are you'],
-     'I use rules for your last result and TF-IDF similarity for common questions.'),
+Compatible interface:
+    bot = ProjectChatbot(metrics=metrics)
+    result = bot.reply(user_text, context=last_analysis, state=chat_state)
+
+Returns:
+    {
+        "reply": str,
+        "source": str,
+        "suggestions": list[str],
+        "state": dict
+    }
+
+Architecture:
+    Hybrid Rule-Based + Retrieval-Based + lightweight task/context handling.
+    It does NOT claim to be a generative LLM or a fact-checking system.
+"""
+
+import re
+import unicodedata
+from typing import Any, Dict, List, Optional, Tuple
+
+try:
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+except ImportError as exc:
+    raise ImportError(
+        "ProjectChatbot needs scikit-learn. Install it with: pip install scikit-learn"
+    ) from exc
+
+
+MAX_MESSAGE_CHARS = 2000
+DEFAULT_SIMILARITY_THRESHOLD = 0.34
+
+# Each entry: (alternative ways to ask, answer)
+FAQ: List[Tuple[List[str], str]] = [
+    (
+        ["what is this project", "what does this app do", "what is fake news detection",
+         "ايه المشروع", "المشروع بيعمل ايه", "ده بيعمل ايه", "ما هو هذا المشروع"],
+        "This project estimates whether an English news article resembles the REAL or FAKE "
+        "patterns learned from the ISOT dataset. It is a model prediction, not independent "
+        "verification of the story. / المشروع بيتوقع إذا كان أسلوب المقال الإنجليزي يشبه "
+        "مقالات REAL أو FAKE في داتا ISOT؛ النتيجة مش تحقق مستقل من صحة الخبر."
+    ),
+    (
+        ["how do i use this app", "how to analyze an article", "what should i paste",
+         "ازاي استخدم الموقع", "احلل خبر ازاي", "اكتب ايه"],
+        "Paste the headline and article text, or load a sample, then click Analyze Article. "
+        "راجع المصدر والتاريخ ومصادر مستقلة قبل مشاركة الخبر."
+    ),
+    (
+        ["what dataset do you use", "what is isot", "ما هي البيانات", "ايه الداتا المستخدمة"],
+        "The classifier uses the English ISOT Fake.csv and True.csv dataset. Its labels reflect "
+        "the dataset's original categories; they are not an independent fact-check of every article."
+    ),
+    (
+        ["what are the limitations", "can i trust the prediction", "is it always right",
+         "ما هي حدود المشروع", "هل النتيجة مؤكدة", "ممكن يغلط"],
+        "The model can be wrong and may learn source, topic, or writing-style patterns. "
+        "A prediction is not proof. Check the original source, publication date, and independent reporting."
+    ),
+    (
+        ["which models are available", "what models do you use", "ايه الموديلات",
+         "ما هي النماذج المستخدمة"],
+        "The project may include TF-IDF + Logistic Regression, BiRNN, LSTM, SBERT + SVM, "
+        "and Character TF-IDF + SVM, depending on which models are loaded by the application."
+    ),
+    (
+        ["does it work on arabic news", "does it support arabic", "هل يكشف الاخبار العربية",
+         "هل يدعم العربية"],
+        "The chatbot can understand common Arabic questions, but the Fake News classifiers "
+        "were trained/evaluated on English ISOT data. Do not treat their predictions on Arabic "
+        "news as validated."
+    ),
+    (
+        ["what is nlp", "define natural language processing", "ما هو nlp", "يعني ايه معالجة اللغة"],
+        "NLP (Natural Language Processing) is the field that enables computers to process, "
+        "analyze, classify, retrieve, and generate human language."
+    ),
+    (
+        ["what is tf idf", "what is tfidf", "ما هو tf idf", "اشرح tfidf"],
+        "TF-IDF represents text numerically. Term Frequency measures how often a term occurs "
+        "in a document; Inverse Document Frequency reduces the weight of terms common across "
+        "many documents."
+    ),
+    (
+        ["what is svm", "what is support vector machine", "ما هو svm"],
+        "SVM is a supervised learning algorithm that finds a decision boundary with a large "
+        "margin between classes. With a linear kernel it learns a linear separating boundary."
+    ),
+    (
+        ["what is logistic regression", "explain logistic regression", "ما هو الانحدار اللوجستي"],
+        "Logistic Regression is a supervised classifier. It applies a sigmoid to a weighted "
+        "combination of features to estimate a class probability, then predicts using a threshold."
+    ),
+    (
+        ["what is naive bayes", "explain naive bayes", "ما هو naive bayes"],
+        "Naive Bayes is a probabilistic classifier based on Bayes' theorem. It uses a simplifying "
+        "conditional-independence assumption between features."
+    ),
+    (
+        ["what is rnn", "what is recurrent neural network", "ما هي rnn"],
+        "An RNN processes a sequence one step at a time and carries a hidden state forward, "
+        "allowing token order to influence the prediction."
+    ),
+    (
+        ["what is lstm", "what is long short term memory", "ما هو lstm"],
+        "LSTM is a recurrent neural network architecture with gates and a cell state designed "
+        "to preserve useful information across longer sequences."
+    ),
+    (
+        ["what is birnn", "what is bidirectional rnn", "ما هو birnn"],
+        "A Bidirectional RNN processes a sequence in both forward and backward directions, "
+        "so each representation can use left and right context."
+    ),
+    (
+        ["what is an embedding", "what are embeddings", "ما هو embedding", "يعني ايه embeddings"],
+        "An embedding is a dense numeric vector representing a word, sentence, or document. "
+        "Semantic embeddings are designed so that related meanings have nearby vectors."
+    ),
+    (
+        ["what is precision", "define precision", "ما هو precision", "اشرح precision"],
+        "Precision = TP / (TP + FP). It answers: among items predicted positive, what fraction "
+        "were actually positive? Precision is not the same as Accuracy."
+    ),
+    (
+        ["what is recall", "define recall", "ما هو recall", "اشرح recall"],
+        "Recall = TP / (TP + FN). It answers: among all actual positive items, what fraction "
+        "did the model find?"
+    ),
+    (
+        ["what is f1", "what is f1 score", "ما هو f1", "اشرح f1"],
+        "F1 is the harmonic mean of Precision and Recall: 2 * (Precision * Recall) / "
+        "(Precision + Recall). It balances false positives and false negatives."
+    ),
+    (
+        ["what is accuracy", "define accuracy", "ما هي accuracy", "يعني ايه accuracy"],
+        "Accuracy = (TP + TN) / (TP + TN + FP + FN). It is the fraction of all predictions "
+        "that were correct. It can be misleading with imbalanced classes."
+    ),
+    (
+        ["what is fake news", "define fake news", "ما هي الاخبار المزيفة", "يعني ايه fake news"],
+        "In this project, FAKE and REAL refer to the labels supplied by the ISOT dataset. "
+        "They should not be interpreted as a live independent fact-check."
+    ),
+    (
+        ["what is overfitting", "why is accuracy very high", "why 99", "ليه الدقة عالية",
+         "يعني ايه overfitting", "هل فيه overfitting"],
+        "Overfitting occurs when a model learns training-specific patterns that do not generalize. "
+        "A very high score alone does not prove overfitting or prove generalization. Check split "
+        "design, duplicate leakage, class balance, and performance on a genuinely held-out set."
+    ),
+    (
+        ["what is attention", "how does attention work", "ما هو attention", "اشرح attention"],
+        "Attention assigns weights to relevant parts of an input sequence. A weighted combination "
+        "of representations provides context for the current decoding or prediction step."
+    ),
+    (
+        ["what is seq2seq", "what is encoder decoder", "ما هو encoder decoder"],
+        "Seq2Seq uses an encoder to represent an input sequence and a decoder to produce an "
+        "output sequence. Attention can help the decoder focus on relevant encoder states."
+    ),
+    (
+        ["what is jaccard similarity", "what is jaccard", "ما هو jaccard"],
+        "Jaccard similarity = size of the intersection divided by size of the union of two sets. "
+        "For text, it can compare unique tokens while ignoring their frequency."
+    ),
+    (
+        ["what is inverted index", "what are postings", "ما هو inverted index"],
+        "An inverted index maps each term to the documents containing it. Search engines use "
+        "postings lists to retrieve candidate documents efficiently."
+    ),
+    (
+        ["what is stemming", "what is preprocessing", "ما هو stemming", "يعني ايه preprocessing"],
+        "Preprocessing prepares raw text for a model. Depending on the pipeline it may include "
+        "normalization, URL removal, tokenization, stop-word handling, stemming, or lemmatization."
+    ),
+    (
+        ["how does the chatbot work", "how do you work", "ازاي الشات بيشتغل",
+         "انت بتشتغل ازاي", "نوع الشات بوت ايه"],
+        "This is a hybrid Rule-Based + Retrieval-Based chatbot. Rules handle greetings, metrics, "
+        "and the latest analysis; TF-IDF with character n-grams and cosine similarity retrieves "
+        "the closest prepared FAQ answer. It is not a generative LLM."
+    ),
+    (
+        ["what is rule based chatbot", "explain rule based chatbot", "ما هو rule based chatbot"],
+        "A Rule-Based chatbot follows explicit patterns, keywords, conditions, and response rules. "
+        "It is predictable and easy to audit, but its coverage depends on the rules written by the developer."
+    ),
+    (
+        ["what is retrieval based chatbot", "explain retrieval chatbot", "ما هو retrieval chatbot"],
+        "A Retrieval-Based chatbot selects an existing response from a knowledge base. Here, "
+        "TF-IDF character n-grams and cosine similarity rank FAQ examples; no new answer is generated."
+    ),
+    (
+        ["what is generative chatbot", "explain generative chatbot", "ما هو generative chatbot"],
+        "A Generative chatbot creates new text using a trained language model. This project chatbot "
+        "does not currently use a generative language model."
+    ),
+    (
+        ["what is frame based chatbot", "what are slots", "ما هو frame based chatbot"],
+        "A Frame-Based chatbot collects values for predefined slots needed to complete a task, "
+        "such as destination, date, and number of nights. This project uses only lightweight context "
+        "for article analysis, not a full booking-style frame system."
+    ),
+    (
+        ["how do recommendations work", "similar news", "الترشيحات", "الاخبار المشابهة"],
+        "The application can compare article text with other stored articles and rank similar items. "
+        "The exact recommendation behavior depends on the recommendation module connected to the page."
+    ),
+    (
+        ["what is the paper", "research paper", "ايه الورقة", "ايه البونص"],
+        "For research-paper claims and reported improvements, use the project's actual cited paper "
+        "and experiment logs. Do not treat hard-coded chatbot text as evidence of a published result."
+    ),
 ]
 
-def normalize(text):
-    text = text.lower().replace("’", "").replace("'", "")
-    return " ".join(re.findall(r"\w+", text))
 
-def percent(score):
-    if score > 0.99995:
-        return ">99.99%"
-    if score < 0.00005:
-        return "<0.01%"
-    return f"{score:.2%}"
+def normalize(text: Any) -> str:
+    """Normalize Arabic and English text for robust matching."""
+    value = str(text or "").strip().lower()
+    value = value.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+    value = value.replace("ى", "ي").replace("ؤ", "و").replace("ئ", "ي")
+    value = value.replace("ة", "ه")
+    value = re.sub(r"[\u064B-\u065F\u0670]", "", value)  # Arabic diacritics
+    value = value.replace("’", "'")
+    value = re.sub(r"https?://\S+|www\.\S+", " ", value)
+    value = re.sub(r"[^\w\s+#.-]", " ", value, flags=re.UNICODE)
+    value = re.sub(r"\s+", " ", value).strip()
+    return value
 
-def explain(data, arabic):
-    if not isinstance(data, dict) or data.get("label") not in ("real", "fake"):
-        return "حلل خبر الأول." if arabic else "Analyze an article first so I can explain the result."
-    preview = str(data.get("preview", ""))[:160]
-    label = data["label"]
-    model = data.get("primary")
-    probability = data.get("p_fake")
-    if not isinstance(probability, (float, int)):
-        return "Please analyze the article again."
-    score = probability if label == "fake" else 1 - probability
-    count = data.get("count")
-    used = data.get("used")
+
+def is_arabic(text: str) -> bool:
+    return bool(re.search(r"[\u0600-\u06FF]", str(text or "")))
+
+
+def percent(value: Any) -> str:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return "N/A"
+    if number > 1:
+        number /= 100.0
+    number = min(1.0, max(0.0, number))
+    return f"{number:.2%}"
+
+
+def _safe_float(value: Any) -> Optional[float]:
+    try:
+        result = float(value)
+        return result if result == result else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _metric_value(row: Any, key: str) -> Optional[float]:
+    if not isinstance(row, dict):
+        return None
+    aliases = {
+        "accuracy": ["accuracy", "acc", "test_accuracy"],
+        "precision": ["precision", "prec"],
+        "recall": ["recall", "sensitivity"],
+        "f1": ["f1", "f1_score", "f1-score"],
+    }
+    for alias in aliases.get(key, [key]):
+        if alias in row:
+            return _safe_float(row[alias])
+    return None
+
+
+def _metric_answer(metrics: Any, topic: Optional[str], arabic: bool) -> str:
+    if not isinstance(metrics, dict) or not metrics:
+        return ("مفيش Metrics محفوظة حاليًا. راجع جدول التقييم في الصفحة."
+                if arabic else "No saved evaluation metrics are available. Check the evaluation panel.")
+
+    labels = {
+        "accuracy": "Accuracy",
+        "precision": "Precision",
+        "recall": "Recall",
+        "f1": "F1",
+    }
+    lines = ["مقاييس الاختبار المحفوظة:" if arabic else "Saved evaluation metrics:"]
+
+    found = False
+    for model_name, row in metrics.items():
+        if topic and topic not in str(model_name).lower():
+            continue
+        values = []
+        for key, label in labels.items():
+            value = _metric_value(row, key)
+            if value is not None:
+                values.append(f"{label}: {percent(value)}")
+        # Support a flat metrics dict such as {"accuracy": 0.97, ...}
+        if not values and any(k in metrics for k in ("accuracy", "precision", "recall", "f1")):
+            values = [
+                f"{label}: {percent(v)}"
+                for key, label in labels.items()
+                if (v := _metric_value(metrics, key)) is not None
+            ]
+            model_name = "Model"
+        if values:
+            found = True
+            lines.append(f"{model_name} — " + " | ".join(values))
+
+    if not found:
+        return ("مش لاقي مقاييس محفوظة للموديل ده." if arabic
+                else "No saved metrics were found for that model.")
+    lines.append(
+        "ملحوظة: Accuracy غير Precision وRecall وF1."
+        if arabic else "Note: Accuracy, Precision, Recall, and F1 measure different things."
+    )
+    return "\n".join(lines)
+
+
+def explain(data: Any, arabic: bool = False) -> str:
+    """Explain the latest prediction safely; never describe it as verified truth."""
+    if not isinstance(data, dict) or str(data.get("label", "")).lower() not in ("real", "fake"):
+        return ("حلل خبر الأول، وبعدها أقدر أشرح النتيجة."
+                if arabic else "Analyze an article first so I can explain its result.")
+
+    label = str(data.get("label", "")).lower()
+    p_fake = _safe_float(data.get("p_fake"))
+    if p_fake is None:
+        return ("بيانات احتمال التصنيف مش موجودة أو غير صالحة. أعد تحليل الخبر."
+                if arabic else "The prediction probability is missing or invalid. Please analyze again.")
+
+    # Some integrations send probabilities as 0..100; normalize to 0..1.
+    if p_fake > 1:
+        p_fake /= 100.0
+    p_fake = min(1.0, max(0.0, p_fake))
+    confidence = p_fake if label == "fake" else 1.0 - p_fake
+
+    preview = str(data.get("preview") or data.get("headline") or "")[:180]
+    model = str(data.get("primary") or data.get("model") or "الموديل")
+    count = data.get("count", "غير محدد")
+    used = data.get("used", "غير محدد")
+    verdict = "مزيف" if label == "fake" else "حقيقي"
+
     if arabic:
-        verdict = "مزيف" if label == "fake" else "حقيقي"
-        answer = f"بداية الخبر «{preview}». دخلت {count} كلمة، وبعد التنظيف استقبل الموديل {used} كلمة. توقع {model} إن الخبر {verdict} بنسبة {percent(score)}. ده توقع من أسلوب الكتابة."
+        answer = (
+            f"الموديل: {model}\n"
+            f"التوقع: {verdict}\n"
+            f"درجة ثقة الموديل في الفئة المتوقعة: {percent(confidence)}\n"
+            f"عدد الكلمات قبل التجهيز: {count}\n"
+            f"عدد الكلمات بعد التجهيز: {used}"
+        )
+        if preview:
+            answer += f"\nمقتطف الخبر: «{preview}»"
+        answer += "\nدي نتيجة تصنيف آلي مبنية على أنماط الداتا، وليست إثباتًا مستقلًا لصحة الخبر."
     else:
-        answer = f'Input “{preview}” ({count} words). The model received {used} cleaned tokens. {model} predicted {label} ({percent(score)}). This is a style prediction.'
-    if data.get("reference") in ("real", "fake"):
-        answer += ("\nتصنيف الداتا " if arabic else "\nDataset label · ") + data["reference"]
-    if data.get("case_changed"):
-        answer += "\n" + ("النتيجة اتغيرت مع الحروف الصغيرة. راجع المصدر." if arabic else "Lowercase text flipped the decision. Check the source.")
-    if data.get("translation"):
-        answer += "\n" + str(data["translation"])
-    models = data.get("models", {})
-    if isinstance(models, dict):
+        answer = (
+            f"Model: {model}\n"
+            f"Prediction: {label.upper()}\n"
+            f"Model confidence in predicted class: {percent(confidence)}\n"
+            f"Words before preprocessing: {count}\n"
+            f"Words after preprocessing: {used}"
+        )
+        if preview:
+            answer += f"\nArticle preview: “{preview}”"
+        answer += "\nThis is a model prediction based on learned dataset patterns, not independent fact verification."
+
+    reference = str(data.get("reference", "")).lower()
+    if reference in ("real", "fake"):
+        answer += (f"\nتصنيف الداتا: {reference}" if arabic else f"\nDataset label: {reference}")
+
+    models = data.get("models")
+    if isinstance(models, dict) and models:
+        answer += "\n\nمقارنة الموديلات:" if arabic else "\n\nModel comparison:"
         for name, row in models.items():
-            if isinstance(row, dict) and isinstance(row.get("p_fake"), (float, int)):
-                answer += f"\n{name} • P(fake) {percent(row['p_fake'])}"
+            if isinstance(row, dict) and _safe_float(row.get("p_fake")) is not None:
+                answer += f"\n{name}: P(fake) = {percent(row['p_fake'])}"
+
+    if data.get("case_changed"):
+        answer += ("\nتنبيه: تغيير حالة الحروف أثّر في النتيجة؛ راجع ثبات المعالجة."
+                   if arabic else "\nWarning: changing letter case affected the prediction; check preprocessing consistency.")
+    if data.get("translation"):
+        answer += "\n" + str(data["translation"])[:500]
     return answer
 
+
 class ProjectChatbot:
-    def __init__(self, metrics=None):
+    """
+    Drop-in hybrid chatbot.
+
+    Keep the old calling pattern:
+        chatbot = ProjectChatbot(metrics)
+        result = chatbot.reply(text, context, state)
+
+    Optional state is returned on every turn and should be passed into the next turn.
+    """
+
+    def __init__(
+        self,
+        metrics: Optional[Dict[str, Any]] = None,
+        similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
+    ):
         self.metrics = metrics or {}
-        self.questions = []
-        self.answers = []
+        self.similarity_threshold = float(similarity_threshold)
+        self.questions: List[str] = []
+        self.answers: List[str] = []
+
         for examples, answer in FAQ:
             for example in examples:
-                self.questions.append(normalize(example))
-                self.answers.append(answer)
-        self.vectorizer = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5))
+                cleaned = normalize(example)
+                if cleaned:
+                    self.questions.append(cleaned)
+                    self.answers.append(answer)
+
+        self.vectorizer = TfidfVectorizer(
+            analyzer="char_wb",
+            ngram_range=(2, 5),
+            lowercase=False,
+            sublinear_tf=True,
+        )
         self.matrix = self.vectorizer.fit_transform(self.questions)
 
-    def reply(self, text, context=None, state=None):
-        question = normalize(text)
-        arabic = bool(re.search("[ء-ي]", text))
-        suggestions = ["What is this project?", "Explain my last analysis", "How do recommendations work?"]
+    def _suggestions(self, arabic: bool) -> List[str]:
         if arabic:
-            suggestions = ["ايه المشروع", "اشرح النتيجة", "الترشيحات"]
-        source = "FAQ"
-        topic = None
-        for name in ["lstm", "logistic", "sbert", "char", "birnn"]:
-            if name in question:
-                topic = name
-                break
-        if "99" in question or "overfitting" in question:
-            question = "فيه اوفر فيتينج" if arabic else "overfitting"
-        elif re.search(r"paper|bonus|الورقة|البونص", question):
-            question = "ايه البونص" if arabic else "bonus"
-        if re.search(r"accuracy|accurate|دقه|دقة|دقته|دقتها", question):
-            if topic is None and isinstance(state, dict) and question not in ["accuracy", "الدقة"]:
-                previous = state.get("topic")
-                if previous in ["lstm", "logistic", "sbert", "char", "birnn"]:
-                    topic = previous
-            lines = ["Test accuracy · ISOT"]
-            for name, values in self.metrics.items():
-                if topic is None or topic in name.lower():
-                    lines.append(f"{name} {values['accuracy']:.2%}")
-            if len(lines) == 1:
-                lines.append("لا توجد دقة اختبار محفوظة لهذا الموديل." if arabic else "No saved test accuracy for this model.")
-            answer = "\n".join(lines)
-        elif question in ["hi", "hello", "hey", "اهلا", "السلام عليكم"]:
-            answer = "أهلاً، اسألني عن المشروع أو النتيجة." if arabic else "Hi! Ask about the project or your last result."
-        elif re.search(r"\b(result|results|analysis|input|output|entered|paste[d]|prediction|percentage|my article|my news|what did you read|what did you predict|what did i enter|how many words|what are the percentages|type[d]|explain it|what did i|why|score|scores)\b|نتيج|كام كلمة|كام كلمه|دخلت|كتبت|النسب|حللت|توقع|ليه|التحليل|الخبر ده", question):
-            answer = explain(context, arabic)
-            source = "Analysis"
+            return [
+                "اشرح نتيجة آخر تحليل",
+                "ما الفرق بين Precision وRecall؟",
+                "ازاي الشات بوت بيشتغل؟",
+                "ايه الموديلات المستخدمة؟",
+            ]
+        return [
+            "Explain my last analysis",
+            "What is the difference between Precision and Recall?",
+            "How does this chatbot work?",
+            "Which models are used?",
+        ]
+
+    def _detect_topic(self, question: str, state: Dict[str, Any]) -> Optional[str]:
+        aliases = {
+            "lstm": ["lstm", "long short term memory"],
+            "logistic": ["logistic", "logistic regression"],
+            "sbert": ["sbert", "sentence bert"],
+            "char": ["char", "character tfidf", "character tf-idf"],
+            "birnn": ["birnn", "bi-rnn", "bidirectional rnn"],
+            "svm": ["svm", "support vector machine"],
+        }
+        for topic, words in aliases.items():
+            if any(word in question for word in words):
+                return topic
+        previous = state.get("topic")
+        return previous if previous in aliases else None
+
+    def _rule_response(
+        self,
+        original: str,
+        question: str,
+        context: Any,
+        state: Dict[str, Any],
+        arabic: bool,
+    ) -> Optional[Tuple[str, str, Optional[str]]]:
+        """Return (answer, source, topic) for high-confidence rules."""
+        topic = self._detect_topic(question, state)
+
+        if len(original) > MAX_MESSAGE_CHARS:
+            return (
+                ("الرسالة طويلة جدًا. اختصر السؤال في حدود 2000 حرف."
+                 if arabic else "Your message is too long. Please keep it under 2,000 characters."),
+                "Rule-Based", topic
+            )
+
+        if re.search(r"^(hi|hello|hey|مرحبا|اهلا|السلام عليكم|صباح الخير|مساء الخير)$", question):
+            return (
+                ("أهلًا! اسألني عن المشروع أو الموديلات أو مقاييس التقييم أو آخر تحليل."
+                 if arabic else "Hello! Ask me about the project, models, evaluation metrics, or your latest analysis."),
+                "Rule-Based", topic
+            )
+
+        if re.search(r"(explain|اشرح|فسر).*(last|latest|result|analysis|النتيج|التحليل)|"
+                     r"(نتيجة|تحليل).*(الاخير|الأخير|السابق)", question):
+            return explain(context, arabic), "Analysis", topic
+
+        if re.search(r"(precision|recall|f1|accuracy|الدقه|الدقة|الاستدعاء)", question):
+            # If the user asks for a definition, retrieve its exact FAQ definition.
+            if re.search(r"(what is|define|يعني ايه|ما هو|اشرح)", question):
+                return None
+            metric_text = _metric_answer(self.metrics, topic, arabic)
+            return metric_text, "Metrics", topic
+
+        if re.search(r"(why|ليه|لماذا|سبب).*(fake|real|مزيف|حقيقي)|"
+                     r"(ليه|لماذا).*(الخبر|التوقع)", question):
+            if isinstance(context, dict):
+                return explain(context, arabic), "Analysis", topic
+            return (
+                ("لسه مفيش تحليل سابق أقدر أفسره. حلل خبر الأول."
+                 if arabic else "There is no previous analysis to explain. Analyze an article first."),
+                "Analysis", topic
+            )
+
+        if re.search(r"(what did you predict|prediction|نتيجة الخبر|توقع الخبر)", question):
+            return explain(context, arabic), "Analysis", topic
+
+        if re.search(r"(what is my model|model accuracy|دقة الموديل|دقة موديل)", question):
+            return _metric_answer(self.metrics, topic, arabic), "Metrics", topic
+
+        return None
+
+    def _retrieve(self, question: str, arabic: bool) -> Tuple[str, float]:
+        vector = self.vectorizer.transform([question])
+        scores = cosine_similarity(vector, self.matrix)[0]
+        best_index = int(scores.argmax())
+        score = float(scores[best_index])
+        if score < self.similarity_threshold:
+            return (
+                "مش متأكد إني فهمت السؤال. جرّب تسأل عن المشروع أو موديل معين أو نتيجة التحليل أو مقاييس التقييم."
+                if arabic else
+                "I'm not confident I understood. Ask about the project, a model, the latest analysis, or evaluation metrics."
+            ), score
+        return self.answers[best_index], score
+
+    def reply(self, text: Any, context: Any = None, state: Any = None) -> Dict[str, Any]:
+        original = str(text or "").strip()
+        arabic = is_arabic(original)
+        current_state = dict(state) if isinstance(state, dict) else {}
+        suggestions = self._suggestions(arabic)
+
+        if not original:
+            return {
+                "reply": "اكتب سؤالك الأول." if arabic else "Please enter a question.",
+                "source": "Rule-Based",
+                "suggestions": suggestions,
+                "state": current_state,
+            }
+
+        question = normalize(original)
+        topic = self._detect_topic(question, current_state)
+
+        ruled = self._rule_response(
+            original=original,
+            question=question,
+            context=context,
+            state=current_state,
+            arabic=arabic,
+        )
+
+        if ruled is not None:
+            answer, source, detected_topic = ruled
         else:
-            query = self.vectorizer.transform([question])
-            scores = cosine_similarity(query, self.matrix)[0]
-            best = scores.argmax()
-            answer = self.answers[best]
-            if scores[best] < 0.48:
-                answer = "ممكن تسألني عن المشروع أو آخر نتيجة؟" if arabic else "I can explain the project, a model or your last result. Which one do you mean?"
-        return {"reply": answer, "source": source, "suggestions": suggestions, "state": {"topic": topic}}
+            answer, similarity = self._retrieve(question, arabic)
+            source = "Retrieval-Based"
+            detected_topic = topic
+            current_state["last_similarity"] = round(similarity, 4)
+
+        if detected_topic:
+            current_state["topic"] = detected_topic
+        current_state["last_source"] = source
+        current_state["last_question"] = original[:MAX_MESSAGE_CHARS]
+
+        return {
+            "reply": answer,
+            "source": source,
+            "suggestions": suggestions,
+            "state": current_state,
+        }
+
+
+# Optional quick self-test. Safe to remove; it runs only when this file is executed directly.
+if __name__ == "__main__":
+    bot = ProjectChatbot(metrics={
+        "SVM": {"accuracy": 0.97, "precision": 0.96, "recall": 0.95, "f1": 0.955}
+    })
+
+    tests = [
+        "What is SVM?",
+        "ما هو precision؟",
+        "اشرح نتيجة آخر تحليل",
+        "How does the chatbot work?",
+        "What is the difference between recall and precision?",
+    ]
+
+    state = {}
+    for question in tests:
+        result = bot.reply(question, context=None, state=state)
+        state = result["state"]
+        print("\nUSER:", question)
+        print("BOT:", result["reply"])
+        print("SOURCE:", result["source"])

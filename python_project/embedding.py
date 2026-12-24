@@ -6,12 +6,14 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import hstack
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import LinearSVC
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.linear_model import LogisticRegression
+
+from .preprocessing import clean_light
 
 def load_baseline(folder):
     with open(folder / "baseline.pkl", "rb") as file:
@@ -47,13 +49,24 @@ def predict_improved(bundle, text):
 def style(text):
     words = text.split()
     n = max(len(words), 1)
+    upper_words = 0
+    capitalised_words = 0
+    for word in words:
+        if word.isupper():
+            upper_words += 1
+        if word[0].isupper():
+            capitalised_words += 1
+    digit_count = 0
+    for character in text:
+        if character.isdigit():
+            digit_count += 1
     return [
-        sum(w.isupper() for w in words) / n,
-        sum(w[0].isupper() for w in words) / n,
+        upper_words / n,
+        capitalised_words / n,
         text.count("!") / n,
         text.count("?") / n,
         text.count('"') / n,
-        sum(c.isdigit() for c in text) / len(text)
+        digit_count / len(text),
     ]
 
 def bonus(section_demo=False):
@@ -85,13 +98,19 @@ def bonus(section_demo=False):
     word.fit(train.text)
     char.fit(train.text)
     scaler = StandardScaler()
-    scaler.fit([style(t) for t in train.text])
+    train_styles = []
+    for text in train.text:
+        train_styles.append(style(text))
+    scaler.fit(train_styles)
 
     def features(data):
         first = word.transform(data.text)
         second = char.transform(data.text)
         base = hstack([first, second], format="csr")
-        extra = scaler.transform([style(t) for t in data.text])
+        styles = []
+        for text in data.text:
+            styles.append(style(text))
+        extra = scaler.transform(styles)
         return base, extra
 
     x, extra = features(train)
@@ -125,8 +144,6 @@ def bonus(section_demo=False):
     print("New errors", ((before == test.label) & (after != test.label)).sum())
 
 def audit():
-    from .preprocessing import clean_light
-    from sklearn.metrics import confusion_matrix
 
     folder = Path(__file__).parent / "models"
     bundle = joblib.load(folder / "improved_svm.joblib")

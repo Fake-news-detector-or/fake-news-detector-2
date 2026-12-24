@@ -1,110 +1,359 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fake News Detector</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%232563eb'/%3E%3Cpath d='M46 30.5a14 14 0 0 1-14 14 14 14 0 0 1-6.3-1.5L18 46l3-7.2A14 14 0 0 1 18 30.5 14 14 0 0 1 32 17a14 14 0 0 1 14 13.5z' fill='none' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            name="description"
+            content="Fake News Detector (NLP2): classify English news with ML/DL models, ranked search, recommendations and a project chatbot."
+        />
+        <title>Fake News Detector</title>
+        <link
+            rel="icon"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%232563eb'/%3E%3Cpath d='M46 30.5a14 14 0 0 1-14 14 14 14 0 0 1-6.3-1.5L18 46l3-7.2A14 14 0 0 1 18 30.5 14 14 0 0 1 32 17a14 14 0 0 1 14 13.5z' fill='none' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E"
+        />
 
-  <link rel="stylesheet" href="/static/styles.css">
-</head>
-<body>
-<header>
-  <nav><span>ISOT &nbsp; / &nbsp; News Lab</span><a href="#perf">Test results</a><a href="#bonus">Research · 2026</a><a href="/bonus.pdf" target="_blank">شرح البونص PDF ↗</a></nav>
-  <h1>Fake News Detector</h1>
-  <p>Explore the writing patterns of English news. Check the prediction against a held-out article or paste your own.</p>
-  <span id="status" class="chip">Checking models...</span>
-  <p id="demo" class="demo" hidden>Demo mode: these models were trained on synthetic text. Scores are meaningless. Run <code>python app.py</code> for the real model.</p>
-</header>
-<main>
-  <section class="panel">
-    <label for="title">Headline</label>
-    <input id="title" autocomplete="off" placeholder="Optional">
-    <label for="text">Article text</label>
-    <textarea id="text" rows="13" placeholder="Paste the full article here (English)."></textarea>
-    <div class="row">
-      <button id="go">Analyze article</button>
-      <button id="recommend" class="ghost">Recommend articles</button>
-      <button id="clear" class="ghost">Clear</button>
-      <span id="count">0 words</span>
-    </div>
-    <div class="samples">
-      <select id="mode" aria-label="Test sampling"><option value="random">Random · all test articles</option><option value="balanced">Balanced · 50/50 class chance</option></select>
-      <button id="sample" class="ghost">Load random test article</button>
-      <span id="sample-status" class="note">Samples are from the ISOT subject-held-out stress test.</span>
-    </div>
-  </section>
-  <section class="panel" id="result" aria-live="polite">
-    <span class="eyebrow">Model analysis</span>
-    <h2>Try a test article</h2>
-    <p>Load an article, then select <b>Analyze article</b>. The dataset label appears after prediction.</p>
-    <div class="notice" id="current-test-summary">Model scores are dataset estimates, not fact checks. See the subject-held-out stress test below.</div>
-    <a href="#perf">See the test breakdown ↓</a>
-  </section>
-</main>
-<section class="panel similar-news">
-  <h2>Ranked search results</h2>
-  <p class="note">Search article openings. Combine terms with AND, OR or NOT, evaluated left to right.</p>
-  <form class="row" id="search-form">
-    <select id="ranking" class="ranking-select" aria-label="Ranking method">
-      <option value="cosine">TF-IDF · Cosine</option>
-      <option value="jaccard">Jaccard</option>
-    </select>
-    <input class="search-query" id="query" aria-label="News search" placeholder="election AND vote" maxlength="150" required>
-    <button>Search</button>
-  </form>
-  <div id="ranked" aria-live="polite"></div>
-  <p class="note" id="saved">No articles saved in this tab.</p>
-</section>
-<section class="panel similar-news" aria-live="polite">
-  <h2>Recommendations</h2>
-  <p class="note">Based on the first 600 characters. Save search results to personalize recommendations. Saved IDs are held in server memory for up to 100 sessions. Shared choices enable collaborative filtering. Scores are ranking signals, not probabilities or fact-checks.</p>
-  <div id="similar-results"><p class="empty">Enter an article and choose “Recommend articles” to see the ranked list.</p></div>
-</section>
-<details open id="perf" class="panel" hidden>
-  <summary>Model evaluation · grouped holdout and historical results</summary>
-  <div id="perfbody"></div>
-</details>
-<section class="panel similar-news" id="bonus">
-  <span class="eyebrow">Research experiment &nbsp; / &nbsp; October 2026</span>
-  <h2>Does writing style improve the hybrid SVM?</h2>
-  <p><a href="https://www.jetir.org/papers/JETIR2610090.pdf" target="_blank" rel="noopener">L. Malarvizhi · JETIR2610090 ↗</a> &nbsp; · &nbsp; <a href="/bonus.pdf" target="_blank">الشرح بالعربي ↗</a></p>
-  <p class="flow">Same article opening &nbsp; ↓</p>
-  <div class="branches"><div>01 · Paper<br><b>Word TF-IDF</b><br>1–2 words</div><div>02 · Paper<br><b>Character TF-IDF</b><br>3–5 characters</div><div class="new">03 · Our addition<br><b>Six style features</b><br>Case, punctuation, digits</div></div>
-  <p class="flow">↓ &nbsp; Join features &nbsp; → &nbsp; Linear SVM &nbsp; → &nbsp; Real / Fake</p>
-  <div class="stats"><div class="metric">Two branches<b>98.70%</b>26 errors</div><div class="metric">Three branches<b>99.45%</b>11 errors</div><div class="metric">Accuracy gain<b>+0.75 pp</b>15 fewer errors</div></div>
-  <p class="note">Local replication on 10,000 ISOT openings (600 characters). Both versions used the same 6,800 training, 1,200 validation and 2,000 test articles. The paper reports 99.81% on a different test set. This experiment is separate from the live detector.</p>
-</section>
-<footer>The models learned patterns in ISOT's 2015-2018 news sources and topics. They do not check facts, so treat the score as a style signal, not proof.</footer>
+        <link rel="stylesheet" href="/static/styles.css" />
+    </head>
+    <body>
+        <header>
+            <nav>
+                <span>ISOT &nbsp; / &nbsp; News Lab</span
+                ><a href="#perf">Test results</a
+                ><a href="#bonus">Research · 2026</a
+                ><a href="/bonus.pdf" target="_blank">شرح البونص PDF ↗</a>
+            </nav>
+            <h1>Fake News Detector</h1>
+            <p>
+                Explore the writing patterns of English news. Check the
+                prediction against a held-out article or paste your own.
+            </p>
+            <span id="status" class="chip">Checking models...</span>
+            <p id="demo" class="demo" hidden>
+                Demo mode: these models were trained on synthetic text. Scores
+                are meaningless. Run <code>python app.py</code> for the real
+                model.
+            </p>
+        </header>
+        <main>
+            <section class="panel">
+                <label for="title">Headline</label>
+                <input id="title" autocomplete="off" placeholder="Optional" />
+                <label for="text">Article text</label>
+                <textarea
+                    id="text"
+                    rows="13"
+                    placeholder="Paste the full article here (English)."
+                ></textarea>
+                <div class="row">
+                    <button id="go">Analyze article</button>
+                    <button id="recommend" class="ghost">
+                        Recommend articles
+                    </button>
+                    <button id="clear" class="ghost">Clear</button>
+                    <span id="count">0 words</span>
+                </div>
+                <div class="samples">
+                    <select id="mode" aria-label="Test sampling">
+                        <option value="random">
+                            Random · all test articles
+                        </option>
+                        <option value="balanced">
+                            Balanced · 50/50 class chance
+                        </option>
+                    </select>
+                    <button id="sample" class="ghost">
+                        Load random test article
+                    </button>
+                    <span id="sample-status" class="note"
+                        >Samples are from the ISOT subject-held-out stress
+                        test.</span
+                    >
+                </div>
+            </section>
+            <section class="panel" id="result" aria-live="polite">
+                <span class="eyebrow">Model analysis</span>
+                <h2>Try a test article</h2>
+                <p>
+                    Load an article, then select <b>Analyze article</b>. The
+                    dataset label appears after prediction.
+                </p>
+                <div class="notice" id="current-test-summary">
+                    Model scores are dataset estimates, not fact checks. See the
+                    subject-held-out stress test below.
+                </div>
+                <a href="#perf">See the test breakdown ↓</a>
+            </section>
+        </main>
+        <section class="panel similar-news">
+            <h2>Ranked search results</h2>
+            <p class="note">
+                Search article openings. Combine terms with AND, OR or NOT,
+                evaluated left to right.
+            </p>
+            <form class="row" id="search-form">
+                <select
+                    id="ranking"
+                    class="ranking-select"
+                    aria-label="Ranking method"
+                >
+                    <option value="cosine">TF-IDF · Cosine</option>
+                    <option value="jaccard">Jaccard</option>
+                </select>
+                <input
+                    class="search-query"
+                    id="query"
+                    aria-label="News search"
+                    placeholder="election AND vote"
+                    maxlength="150"
+                    required
+                />
+                <button>Search</button>
+            </form>
+            <div id="ranked" aria-live="polite"></div>
+            <p class="note" id="saved">No articles saved in this tab.</p>
+        </section>
+        <section class="panel similar-news" aria-live="polite">
+            <h2>Recommendations</h2>
+            <p class="note">
+                Based on the first 600 characters. Save search results to
+                personalize recommendations. Saved IDs are held in server memory
+                for up to 100 sessions. Shared choices enable collaborative
+                filtering. Scores are ranking signals, not probabilities or
+                fact-checks.
+            </p>
+            <div id="similar-results">
+                <p class="empty">
+                    Enter an article and choose “Recommend articles” to see the
+                    ranked list.
+                </p>
+            </div>
+        </section>
+        <details open id="perf" class="panel" hidden>
+            <summary>
+                Model evaluation · grouped holdout and historical results
+            </summary>
+            <div id="perfbody"></div>
+        </details>
+        <section class="panel similar-news" id="bonus">
+            <span class="eyebrow"
+                >Research experiment &nbsp; / &nbsp; October 2026</span
+            >
+            <h2>Does writing style improve the hybrid SVM?</h2>
+            <p>
+                <a
+                    href="https://www.jetir.org/papers/JETIR2610090.pdf"
+                    target="_blank"
+                    rel="noopener"
+                    >L. Malarvizhi · JETIR2610090 ↗</a
+                >
+                &nbsp; · &nbsp;
+                <a href="/bonus.pdf" target="_blank">الشرح بالعربي ↗</a>
+            </p>
+            <p class="flow">Same article opening &nbsp; ↓</p>
+            <div class="branches">
+                <div>01 · Paper<br /><b>Word TF-IDF</b><br />1–2 words</div>
+                <div>
+                    02 · Paper<br /><b>Character TF-IDF</b><br />3–5 characters
+                </div>
+                <div class="new">
+                    03 · Our addition<br /><b>Six style features</b><br />Case,
+                    punctuation, digits
+                </div>
+            </div>
+            <p class="flow">
+                ↓ &nbsp; Join features &nbsp; → &nbsp; Linear SVM &nbsp; →
+                &nbsp; Real / Fake
+            </p>
+            <div class="stats">
+                <div class="metric">Two branches<b>98.70%</b>26 errors</div>
+                <div class="metric">Three branches<b>99.45%</b>11 errors</div>
+                <div class="metric">
+                    Accuracy gain<b>+0.75 pp</b>15 fewer errors
+                </div>
+            </div>
+            <p class="note">
+                Local replication on 10,000 ISOT openings (600 characters). Both
+                versions used the same 6,800 training, 1,200 validation and
+                2,000 test articles. The paper reports 99.81% on a different
+                test set. This experiment is separate from the live detector.
+            </p>
+        </section>
+        <footer>
+            The models learned patterns in ISOT's 2015-2018 news sources and
+            topics. They do not check facts, so treat the score as a style
+            signal, not proof.
+        </footer>
 
-<!-- Floating project assistant (NLP2 Lecture 7): click the round button and the chat pops up right above it. -->
-<div class="chat-widget" id="chat-widget">
-  <button class="chat-teaser" id="chat-teaser" type="button"><b>?</b> Questions about the project? Ask the assistant</button>
-  <span class="chat-tail" aria-hidden="true"></span>
-  <section class="chat-panel" id="chat-panel" role="dialog" aria-label="Project assistant" aria-hidden="true">
-    <div class="chat-head">
-      <span class="chat-head-avatar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16.5h6"/></svg></span>
-      <div class="chat-head-text">
-        <strong>Project Assistant</strong>
-        <span><i class="chat-dot"></i>Online · instant answers (no LLM)</span>
-      </div>
-      <button class="chat-icon-btn" id="chat-clear" type="button" aria-label="Start a new chat" title="New chat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
-      <button class="chat-icon-btn" id="chat-close" type="button" aria-label="Close chat" title="Close chat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    </div>
-    <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="Chat messages"></div>
-    <form class="chat-form" id="chat-form" autocomplete="off">
-      <textarea class="chat-input" id="chat-input" rows="1" maxlength="500" placeholder="Ask about the project…" aria-label="Your question" dir="auto"></textarea>
-      <button class="chat-send" id="chat-send" type="submit" aria-label="Send message"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
-    </form>
-    <p class="chat-foot">Works offline: rules + project FAQ + your latest analysis. Answers appear instantly; chat messages are not saved.</p>
-  </section>
-  <button class="chat-launcher" id="chat-launcher" type="button" aria-label="Open project chat" aria-controls="chat-panel" aria-expanded="false" aria-haspopup="dialog" title="Ask the project assistant">
-    <svg class="chat-ico-open" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5 8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/></svg>
-    <svg class="chat-ico-close" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-  </button>
-</div>
+        <!-- Floating project assistant (NLP2 Lecture 7): click the round button and the chat pops up right above it. -->
+        <div class="chat-widget" id="chat-widget">
+            <button class="chat-teaser" id="chat-teaser" type="button">
+                <b>?</b> Questions about the project? Ask the assistant
+            </button>
+            <span class="chat-tail" aria-hidden="true"></span>
+            <section
+                class="chat-panel"
+                id="chat-panel"
+                role="dialog"
+                aria-label="Project assistant"
+                aria-hidden="true"
+            >
+                <div class="chat-head">
+                    <span class="chat-head-avatar" aria-hidden="true"
+                        ><svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <rect x="4" y="8" width="16" height="11" rx="4" />
+                            <path
+                                d="M12 4v4M9 13h.01M15 13h.01M9 16.5h6"
+                            /></svg
+                    ></span>
+                    <div class="chat-head-text">
+                        <strong>Project Assistant</strong>
+                        <span
+                            ><i class="chat-dot"></i>Online · instant answers
+                            (no LLM)</span
+                        >
+                    </div>
+                    <button
+                        class="chat-icon-btn"
+                        id="chat-clear"
+                        type="button"
+                        aria-label="Start a new chat"
+                        title="New chat"
+                    >
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                            <path d="M3 3v5h5" />
+                        </svg>
+                    </button>
+                    <button
+                        class="chat-icon-btn"
+                        id="chat-close"
+                        type="button"
+                        aria-label="Close chat"
+                        title="Close chat"
+                    >
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                    </button>
+                </div>
+                <div
+                    class="chat-messages"
+                    id="chat-messages"
+                    role="log"
+                    aria-live="polite"
+                    aria-label="Chat messages"
+                ></div>
+                <form class="chat-form" id="chat-form" autocomplete="off">
+                    <textarea
+                        class="chat-input"
+                        id="chat-input"
+                        rows="1"
+                        maxlength="500"
+                        placeholder="Ask about the project…"
+                        aria-label="Your question"
+                        dir="auto"
+                    ></textarea>
+                    <button
+                        class="chat-send"
+                        id="chat-send"
+                        type="submit"
+                        aria-label="Send message"
+                    >
+                        <svg
+                            width="17"
+                            height="17"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M22 2L11 13" />
+                            <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+                        </svg>
+                    </button>
+                </form>
+                <p class="chat-foot">
+                    Works offline: rules + project FAQ + your latest analysis.
+                    Answers appear instantly; chat messages are not saved.
+                </p>
+            </section>
+            <button
+                class="chat-launcher"
+                id="chat-launcher"
+                type="button"
+                aria-label="Open project chat"
+                aria-controls="chat-panel"
+                aria-expanded="false"
+                aria-haspopup="dialog"
+                title="Ask the project assistant"
+            >
+                <svg
+                    class="chat-ico-open"
+                    width="27"
+                    height="27"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path
+                        d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5 8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"
+                    />
+                    <path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" />
+                </svg>
+                <svg
+                    class="chat-ico-close"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+            </button>
+        </div>
 
-
-  <script src="/static/app.js" defer></script>
-</body>
+        <script src="/static/app.js" defer></script>
+    </body>
 </html>

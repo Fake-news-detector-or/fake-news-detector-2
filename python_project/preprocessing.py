@@ -1,7 +1,11 @@
-import re, html, unicodedata
+import html
+import re
+import unicodedata
 from functools import lru_cache
+
 import nltk
 from nltk.corpus import stopwords
+from nltk.stem import PorterStemmer
 from nltk.stem import WordNetLemmatizer
 
 
@@ -98,11 +102,12 @@ def preprocess_heavy(s: str) -> str:
     for pat, rep in CONTRACTIONS:
         s = pat.sub(rep, s)
     s = NON_ALPHA_RE.sub(" ", s)
-    tokens = [lemma(t) for t in s.split() if len(t) > 1 and t not in STOP]
+    tokens = []
+    for token in s.split():
+        if len(token) > 1 and token not in STOP:
+            tokens.append(lemma(token))
     return " ".join(tokens)
 
-
-from nltk.stem import PorterStemmer
 
 stemmer = PorterStemmer()
 

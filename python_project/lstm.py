@@ -1,12 +1,20 @@
 import json
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
+from sklearn.metrics import classification_report, confusion_matrix
+
+from .preprocessing import preprocess_heavy
 
 def load(folder):
     from tensorflow import keras
     path = folder / "vocab.json"
     settings = json.loads(path.read_text(encoding="utf8"))
     words = settings["vocab"]
-    vocabulary = {word: i for i, word in enumerate(words)}
+    vocabulary = {}
+    for index, word in enumerate(words):
+        vocabulary[word] = index
     model = keras.models.load_model(folder / "lstm_model.keras", compile=False)
     return model, vocabulary, settings
 
@@ -26,15 +34,14 @@ def predict(bundle, texts):
     return 1 / (1 + np.exp(-logits / temperature))
 
 
-from pathlib import Path
-import pandas as pd
-from sklearn.metrics import classification_report, confusion_matrix
-from .preprocessing import preprocess_heavy
 
 def analyze(bundle, text):
     model, vocabulary, settings = bundle
     words = text.split()[:settings["max_len"]]
-    unknown = sum(vocabulary.get(word, 1) == 1 for word in words)
+    unknown = 0
+    for word in words:
+        if vocabulary.get(word, 1) == 1:
+            unknown += 1
     probability = float(predict(bundle, [text])[0])
     threshold = settings.get("threshold", 0.5)
     return probability, threshold, unknown / max(1, len(words))

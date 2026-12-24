@@ -80,11 +80,14 @@ class Predictor:
     def _top_words(self, proc, k=6):
         X = self.base["vec"].transform([proc]).tocsr()
         contrib = X.data * self.base["lr"].coef_[0][X.indices]
-        word_positions = np.array([
-            index for index, feature in enumerate(self.names[X.indices])
-            if not str(feature).startswith("char__")
-        ])
-        order = word_positions[np.argsort(contrib[word_positions])] if len(word_positions) else np.array([], dtype=int)
+        word_positions = []
+        for index, feature in enumerate(self.names[X.indices]):
+            if not str(feature).startswith("char__"):
+                word_positions.append(index)
+        if len(word_positions) == 0:
+            return [], []
+        word_positions = np.array(word_positions)
+        order = word_positions[np.argsort(contrib[word_positions])]
 
         def word(position):
             feature = str(self.names[X.indices[position]])
@@ -92,8 +95,16 @@ class Predictor:
                 feature = feature[len("word__"):]
             return [feature, round(float(contrib[position]), 3)]
 
-        return ([word(j) for j in order[::-1][:k] if contrib[j] > 0],
-                [word(j) for j in order[:k] if contrib[j] < 0])
+        fake_words = []
+        for position in order[::-1][:k]:
+            if contrib[position] > 0:
+                fake_words.append(word(position))
+        real_words = []
+        for position in order[:k]:
+            if contrib[position] < 0:
+                real_words.append(word(position))
+        return fake_words, real_words
+
 
     def _improved_top_words(self, content, k=6):
         """Character n-grams that pushed the cased char TF-IDF + SVM toward each class."""
@@ -111,8 +122,15 @@ class Predictor:
             feature = str(names[columns[position]]).replace(" ", "␣")
             return [feature, round(float(contrib[position]), 3)]
 
-        return ([shown(j) for j in order[::-1][:k] if contrib[j] > 0],
-                [shown(j) for j in order[:k] if contrib[j] < 0])
+        fake_ngrams = []
+        for position in order[::-1][:k]:
+            if contrib[position] > 0:
+                fake_ngrams.append(shown(position))
+        real_ngrams = []
+        for position in order[:k]:
+            if contrib[position] < 0:
+                real_ngrams.append(shown(position))
+        return fake_ngrams, real_ngrams
 
 
     def predict(self, title, text):

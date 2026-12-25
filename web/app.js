@@ -124,7 +124,7 @@ fetch("/api/metrics")
             : "";
 
         $("perfbody").innerHTML = primaryHtml + comparisonHtml +
-            '<p class="eval-footnote">Active prediction models: Simple RNN, LSTM, and the research-extended Character TF-IDF + SVM. The live comparison below reports each model's score on the latest analyzed article. ISOT labels are dataset labels, not independent fact-checks.</p>';
+            `<p class="eval-footnote">Active prediction models: Simple RNN, LSTM, and the research-extended Character TF-IDF + SVM. The live comparison below reports each model's score on the latest analyzed article. ISOT labels are dataset labels, not independent fact-checks.</p>`;
         $("perf").hidden = false;
     });
 

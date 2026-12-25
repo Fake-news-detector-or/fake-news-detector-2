@@ -34,6 +34,9 @@ fetch("/api/health")
         if (h.improved_svm) {
             namesList.push("primary Character TF-IDF + SVM");
         }
+        if (h.birnn) {
+            namesList.push("BiRNN");
+        }
         if (h.lstm) {
             namesList.push("LSTM");
         }
@@ -71,43 +74,53 @@ fetch("/api/metrics")
     .then((r) => (r.ok ? r.json() : null))
     .then((m) => {
         if (!m) return;
-        const cols = [
-            ["accuracy", "Accuracy"],
-            ["precision", "Precision"],
-            ["recall", "Recall"],
-            ["macro_f1", "Macro F1"],
-        ];
-        const metricCells = (values) =>
-            cols.map(([key]) =>
-                Number.isFinite(values && values[key])
-                    ? (values[key] * 100).toFixed(2) + "%"
-                    : "—",
-            );
         const current = m.current_model;
-        const currentSplits = current
-            ? [
-                  ["Train", current.train],
-                  ["Validation", current.validation],
-                  ["Test", current.test],
-              ]
-            : [];
-        let currentRows = "";
-        for (const [splitName, values] of currentSplits) {
-            currentRows += "<tr><td>" + splitName + "</td>" +
-                metricCells(values).map((value) => "<td>" + value + "</td>").join("") +
-                "</tr>";
-        }
-        const currentSummary = current
+        const test = current && current.test;
+        const historical = m.models || {};
+        const rows = [
+            ["LSTM", historical["LSTM"]],
+            ["Character TF-IDF + SVM", historical["Char TF-IDF (cased) + SVM"]],
+            ["TF-IDF + Logistic Regression", historical["TF-IDF + Logistic Regression"]],
+        ].filter(([, values]) => values && Number.isFinite(values.accuracy));
+
+        const primaryHtml = test
             ? `
-                <h3>Primary model · Character TF-IDF + SVM</h3>
-                <p class="note">${current.test.articles.toLocaleString()} subject-held-out test articles. The same primary model is reported across train, validation and test; the LSTM is shown as a secondary prediction model, not part of this research-paper comparison.</p>
-                <div class="table-scroll"><table>
-                    <thead><tr><th>Split</th>${cols.map((c) => "<th>" + c[1] + "</th>").join("")}</tr></thead>
-                    <tbody>${currentRows}</tbody>
-                </table></div>`
-            : "<p class='note'>Primary subject-held-out SVM metrics are not available. Check that the subject-holdout model artifacts exist in python_project/models/.</p>";
-        $("perfbody").innerHTML = currentSummary +
-            '<p class="note">The LSTM is the only secondary sequence model. ISOT labels are dataset categories, not independent fact-checks. Subject-held-out evaluation is a stress test inside this dataset; it does not prove generalization to unseen publishers or real-world truth.</p>';
+              <div class="eval-primary">
+                <div class="eval-kicker">PRIMARY · RESEARCH EXTENSION</div>
+                <h3>Character TF-IDF + Linear SVM</h3>
+                <p class="eval-subtitle">${test.articles.toLocaleString()} held-out articles · subject-grouped test</p>
+                <div class="eval-stats">
+                  <div><span>Test accuracy</span><strong>${(test.accuracy * 100).toFixed(2)}%</strong></div>
+                  <div><span>Macro F1</span><strong>${(test.macro_f1 * 100).toFixed(2)}%</strong></div>
+                  <div><span>Recall</span><strong>${(test.recall * 100).toFixed(2)}%</strong></div>
+                </div>
+                <div class="eval-splits">
+                  <span>Train <b>${(current.train.accuracy * 100).toFixed(2)}%</b></span>
+                  <span>Validation <b>${(current.validation.accuracy * 100).toFixed(2)}%</b></span>
+                  <span>Test <b>${(test.accuracy * 100).toFixed(2)}%</b></span>
+                </div>
+              </div>`
+            : '<p class="note">Primary grouped holdout metrics are not available.</p>';
+
+        const comparisonRows = rows.map(([name, values]) => `
+            <tr><td>${esc(name)}</td>
+                <td>${(values.accuracy * 100).toFixed(2)}%</td>
+                <td>${(values.macro_f1 * 100).toFixed(2)}%</td></tr>`).join("");
+
+        const comparisonHtml = rows.length
+            ? `
+              <div class="eval-compare">
+                <h3>Quick comparison · original test split</h3>
+                <table class="eval-table">
+                  <thead><tr><th>Model</th><th>Accuracy</th><th>Macro F1</th></tr></thead>
+                  <tbody>${comparisonRows}</tbody>
+                </table>
+                <p class="note">These saved comparison scores use the original split; the primary score above uses the stricter subject-grouped split. They are shown separately, not as a direct head-to-head.</p>
+              </div>`
+            : "";
+
+        $("perfbody").innerHTML = primaryHtml + comparisonHtml +
+            '<p class="eval-footnote">Active prediction models: BiRNN, LSTM, and the research-extended Character TF-IDF + SVM. BiRNN is enabled for live prediction; an aggregate BiRNN score is not included because no matching saved evaluation row was found. ISOT labels are dataset labels, not independent fact-checks.</p>';
         $("perf").hidden = false;
     });
 
@@ -304,7 +317,9 @@ $("search-form").onsubmit = async (event) => {
                 encodeURIComponent($("query").value) +
                 "&limit=" + encodeURIComponent($("result-limit").value),
         );
-        const items = await response.json();
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Search failed");
+        const items = Array.isArray(payload) ? payload : (payload.results || []);
         let resultsHtml = "";
         for (let index = 0; index < items.length; index++) {
             const item = items[index];
@@ -322,7 +337,13 @@ $("search-form").onsubmit = async (event) => {
       </article>`;
         }
         if (resultsHtml === "") {
-            resultsHtml = "No results. Try a broader query.";
+            resultsHtml = '<p class="empty">No matching articles were found. Try another keyword or use OR to broaden the search.</p>';
+        } else if (!Array.isArray(payload)) {
+            const count = payload.total_matches ?? items.length;
+            const shown = payload.returned ?? items.length;
+            const requested = payload.requested ?? Number($("result-limit").value);
+            const methodLabel = payload.method === "jaccard" ? "Jaccard similarity" : "TF-IDF cosine similarity";
+            resultsHtml = `<div class="search-summary"><strong>Showing ${shown} of ${count} matches</strong><span>Top ${requested} requested · ranked by ${methodLabel}</span></div>` + resultsHtml;
         }
         out.innerHTML = resultsHtml;
     } catch {

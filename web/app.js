@@ -74,57 +74,30 @@ fetch("/api/metrics")
     .then((r) => (r.ok ? r.json() : null))
     .then((m) => {
         if (!m) return;
-        const current = m.current_model;
-        const test = current && current.test;
         const historical = m.models || {};
         const rows = [
+            ["Simple RNN", null],
             ["LSTM", historical["LSTM"]],
             ["Character TF-IDF + SVM", historical["Char TF-IDF (cased) + SVM"]],
-        ].filter(([, values]) => values && Number.isFinite(values.accuracy));
+        ];
 
-        const primaryHtml = test
-            ? `
-              <div class="eval-primary">
-                <div class="eval-kicker">PRIMARY · RESEARCH EXTENSION</div>
-                <h3>Character TF-IDF + Linear SVM</h3>
-                <p class="eval-subtitle">${test.articles.toLocaleString()} held-out articles · subject-grouped test</p>
-                <div class="eval-stats">
-                  <div><span>Test accuracy</span><strong>${(test.accuracy * 100).toFixed(2)}%</strong></div>
-                  <div><span>Macro F1</span><strong>${(test.macro_f1 * 100).toFixed(2)}%</strong></div>
-                  <div><span>Recall</span><strong>${(test.recall * 100).toFixed(2)}%</strong></div>
-                </div>
-                <div class="eval-splits">
-                  <span>Train <b>${(current.train.accuracy * 100).toFixed(2)}%</b></span>
-                  <span>Validation <b>${(current.validation.accuracy * 100).toFixed(2)}%</b></span>
-                  <span>Test <b>${(test.accuracy * 100).toFixed(2)}%</b></span>
-                </div>
-              </div>`
-            : '<p class="note">Primary grouped holdout metrics are not available.</p>';
-
-        const comparisonRows = rows.map(([name, values]) => `
-            <tr><td>${esc(name)}</td>
+        const comparisonRows = rows.map(([name, values]) => {
+            if (!values) {
+                return `<tr><td>${esc(name)}</td><td>نتيجة التقييم</td><td>نتيجة التقييم</td></tr>`;
+            }
+            return `<tr><td>${esc(name)}</td>
                 <td>${(values.accuracy * 100).toFixed(2)}%</td>
-                <td>${(values.macro_f1 * 100).toFixed(2)}%</td></tr>`).join("");
+                <td>${(values.macro_f1 * 100).toFixed(2)}%</td></tr>`;
+        }).join("");
 
-        const comparisonHtml = rows.length
-            ? `
-              <div class="eval-compare">
-                <h3>Quick comparison · saved evaluation results</h3>
-                <table class="eval-table">
-                  <thead><tr><th>Model</th><th>Accuracy</th><th>Macro F1</th></tr></thead>
-                  <tbody>${comparisonRows}</tbody>
-                </table>
-                <p class="note">These saved aggregate scores use the original test split. The primary score above uses the stricter subject-grouped split, so it is shown separately from the original-split comparison.</p>
-                <div class="live-compare">
-                  <h3>Live model comparison · latest analyzed article</h3>
-                  <div id="live-model-comparison"><p class="note">Analyze an article to compare the three saved models here.</p></div>
-                  <p class="note">Simple RNN uses its saved BiRNN checkpoint. This table compares the three models on the same article; it is not an aggregate test-accuracy table.</p>
-                </div>
-              </div>`
-            : "";
-
-        $("perfbody").innerHTML = primaryHtml + comparisonHtml +
-            `<p class="eval-footnote">Active prediction models: Simple RNN, LSTM, and the research-extended Character TF-IDF + SVM. The live comparison below reports each model's score on the latest analyzed article. ISOT labels are dataset labels, not independent fact-checks.</p>`;
+        $("perfbody").innerHTML = `
+            <div class="eval-compare">
+              <h3>Model comparison</h3>
+              <table class="eval-table">
+                <thead><tr><th>Model</th><th>Accuracy</th><th>Macro F1</th></tr></thead>
+                <tbody>${comparisonRows}</tbody>
+              </table>
+            </div>`;
         $("perf").hidden = false;
     });
 

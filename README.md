@@ -457,18 +457,80 @@ The overall objective is to build a modular, extensible news analysis platform t
 *An Integrated Machine Learning & Natural Language Processing Project.*
 
 
-## Presentation notebooks
+## Team responsibility and presentation map
 
-Seven presentation-only notebooks are available under `python_project/notebooks/`:
+The project is divided into seven presentation responsibilities. Each member owns the matching notebook and its corresponding Python component.
 
-1. `01_preprocessing.ipynb`
-2. `02_embedding.ipynb`
-3. `03_rnn.ipynb`
-4. `04_lstm.ipynb`
-5. `05_chatbot.ipynb`
-6. `06_recommendation.ipynb`
-7. `07_ranked_list.ipynb`
+| Team member | Responsibility | Notebook | Runtime module |
+|---|---|---|---|
+| Member 1 | Text preprocessing | `preprocessing.ipynb` | `preprocessing.py` |
+| Member 2 | Embedding & Research Model (primary model) | `embedding.ipynb` | `embedding.py` |
+| Member 3 | Simple RNN | `rnn.ipynb` | `rnn.py` |
+| Member 4 | LSTM | `lstm.ipynb` | `lstm.py` |
+| Member 5 | Chatbot | `chatbot.ipynb` | `chatbot.py` |
+| Member 6 | Recommendation System | `recommendation.ipynb` | `recommendation.py` |
+| Member 7 | Ranked List / Information Retrieval | `ranked_list.ipynb` | `ranked_list.py` |
 
-The runtime preprocessing and embedding implementations are now available as ordinary Python modules
-(`python_project/preprocessing.py` and `python_project/embedding.py`). The original notebooks
-at their existing paths are preserved. The presentation notebooks do not train or overwrite models.
+### Model and component ownership
+
+| Model / component | Presentation notebook |
+|---|---|
+| Text cleaning, tokenization, stop-word handling, stemming and lemmatization | `preprocessing.ipynb` |
+| TF-IDF and Character N-grams | `embedding.ipynb` |
+| Linear SVM and Research Paper Extension | `embedding.ipynb` |
+| Simple RNN, embedding layer, hidden states and sequence classification | `rnn.ipynb` |
+| LSTM gates and cell state | `lstm.ipynb` |
+| FAQ, rule-based responses and retrieval chatbot | `chatbot.ipynb` |
+| Content-Based and Collaborative Filtering | `recommendation.ipynb` |
+| Boolean Retrieval and Inverted Index | `ranked_list.ipynb` |
+| TF-IDF ranking, Cosine Similarity and Jaccard Similarity | `ranked_list.ipynb` |
+
+### Shared application components
+
+| Component | Responsible files |
+|---|---|
+| Model evaluation and comparison | `app.py` and `web/app.js` |
+| Model loading and prediction API | `app.py` |
+| Website interface | `web/index.html` |
+| Website styling | `web/styles.css` |
+| API integration | `app.py` |
+| Trained model weights and evaluation artifacts | `python_project/models/` |
+
+### Final presentation structure
+
+```text
+FakeNews/
+├── data/
+│   └── ISOT/
+├── python_project/
+│   ├── models/
+│   ├── notebooks/
+│   │   ├── preprocessing.ipynb
+│   │   ├── embedding.ipynb
+│   │   ├── rnn.ipynb
+│   │   ├── lstm.ipynb
+│   │   ├── chatbot.ipynb
+│   │   ├── recommendation.ipynb
+│   │   └── ranked_list.ipynb
+│   ├── preprocessing.py
+│   ├── embedding.py
+│   ├── rnn.py
+│   ├── lstm.py
+│   ├── chatbot.py
+│   ├── recommendation.py
+│   └── ranked_list.py
+├── web/
+├── app.py
+├── README.md
+└── Architecture_Images/
+```
+
+### Model selection and implementation note
+
+The selected sequence-model lineup for the presentation is **Simple RNN + LSTM**, alongside the primary **Character TF-IDF + Linear SVM** research model.
+
+The research comparison belongs inside `embedding.ipynb`: compare the paper-based SVM approach with the project's extended SVM. Do not present the RNN or LSTM as the research-paper extension.
+
+**Implementation status to verify before the final demo:** the current `rnn.py` implementation and its saved checkpoint must use a unidirectional Simple RNN (`bidirectional=False` / `torch.nn.RNN`) before the live component is described as Simple RNN. A BiRNN checkpoint cannot simply be relabeled; the model architecture and matching weights must be updated together. The notebook and runtime code must agree.
+
+All seven notebooks are the presentation and code-explanation locations for their respective components. The web application uses the Python modules and saved model artifacts; running a notebook is not required to start the website.

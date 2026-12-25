@@ -213,7 +213,15 @@ def create_app(model_dir):
     def search():
         query = request.args.get("q", "")[:150]
         method = request.args.get("method", "cosine")
-        return jsonify(index_data.search(query, method))
+        try:
+            limit = int(request.args.get("limit", "3"))
+        except (TypeError, ValueError):
+            limit = 3
+        limit = max(1, min(limit, 20))
+        try:
+            return jsonify(index_data.search(query, method, limit=limit))
+        except ValueError as error:
+            return jsonify(error=str(error)), 400
 
     @app.post("/api/recommendations")
     def recommendations():
@@ -235,6 +243,9 @@ def create_app(model_dir):
             return jsonify(recommender.recommend(title, text, ids[-10:], session))
         except ValueError as e:
             return jsonify(error=str(e)), 400
+        except Exception as e:
+            app.logger.exception("Recommendation request failed")
+            return jsonify(error=f"Recommendation failed: {type(e).__name__}: {e}"), 500
 
     @app.post("/api/chat")
     def chat():

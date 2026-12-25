@@ -36,7 +36,7 @@ The Flask application loads the saved artifacts from `python_project/models/`. D
 | SBERT embeddings + SVM | `embedding.ipynb` | `embedding.py` |
 | Character TF-IDF + SVM (cased / improved SVM) | `embedding.ipynb` | `embedding.py` |
 | Current subject-held-out Character TF-IDF + SVM | `embedding.ipynb` for inference and feature explanation | Training/evaluation: `experiments/retrain_char_svm.py`; metrics: `models/char_svm_subject_holdout_metrics.json` |
-| Simple RNN sequence classifier (selected presentation model; verify runtime architecture and matching checkpoint) | `rnn.ipynb` | `rnn.py` |
+| RNN presentation component (not loaded by the live app) | `rnn.ipynb` | `rnn.py` |
 | LSTM sequence classifier | `lstm.ipynb` | `lstm.py` |
 | Hybrid FAQ chatbot (rules + retrieval) | `chatbot.ipynb` | `chatbot.py` |
 | Content-based and collaborative news recommendations | `recommendation.ipynb` | `recommendation.py` |
@@ -51,7 +51,7 @@ The Flask application loads the saved artifacts from `python_project/models/`. D
 |---|---|
 | Text cleaning, tokenization, stopwords, stemming, lemmatization | `preprocessing.ipynb` |
 | TF-IDF, Character N-grams, Linear SVM, Research Paper Extension | `embedding.ipynb` |
-| Simple RNN, Embedding Layer, Hidden States, Sequence Classification | `rnn.ipynb` |
+| RNN presentation component, Embedding Layer, Hidden States, Sequence Classification | `rnn.ipynb` |
 | LSTM gates and Cell State | `lstm.ipynb` |
 | FAQ, Rule-based Responses and Retrieval | `chatbot.ipynb` |
 | Content-Based and Collaborative Filtering | `recommendation.ipynb` |
@@ -67,4 +67,4 @@ The Flask application loads the saved artifacts from `python_project/models/`. D
 
 **Research comparison:** keep the paper-based SVM versus the project's extended SVM comparison in `embedding.ipynb`. RNN and LSTM are separate sequence-model components, not the research-paper extension.
 
-**Simple RNN implementation check:** the current runtime `rnn.py` must use a unidirectional `torch.nn.RNN` with a matching checkpoint before the application can accurately call it Simple RNN. Do not relabel the existing BiRNN checkpoint as Simple RNN.
+The RNN notebook remains a separate presentation component. The live Flask application does not load RNN, so BiRNN is not shown as an active model in the website.

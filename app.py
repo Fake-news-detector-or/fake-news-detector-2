@@ -11,13 +11,14 @@ BACKEND = ROOT / "python_project"
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 
-from python_project import embedding, lstm
+from python_project import embedding, lstm, rnn
 from python_project.preprocessing import clean_light, preprocess_heavy
 from python_project.ranked_list import NewsIndex
 from python_project.recommendation import NewsRecommender
 from python_project.chatbot import ProjectChatbot, MAX_MESSAGE_CHARS
 
 LSTM_NAME = "LSTM"
+RNN_NAME = "BiRNN"
 IMPROVED_NAME = "Char TF-IDF (cased) + SVM"
 
 
@@ -56,9 +57,9 @@ class Predictor:
         )
         self.loaded = {}
         self.errors = []
-        # The active application intentionally uses only two classifiers:
-        # the primary research-extended Character TF-IDF + SVM and one LSTM.
+        # Keep the two sequence models and the primary paper-based SVM extension.
         loaders = {
+            RNN_NAME: rnn.load,
             LSTM_NAME: lstm.load,
             IMPROVED_NAME: load_improved_svm,
         }
@@ -68,9 +69,6 @@ class Predictor:
             except Exception as error:
                 self.errors.append(f"{name} - {error}")
 
-        if BASE_NAME in self.loaded:
-            self.base = self.loaded[BASE_NAME]
-            self.names = self.base["vec"].get_feature_names_out()
         self.improved_svm = self.loaded.get(IMPROVED_NAME)
 
     def predict(self, title, text):
@@ -86,6 +84,8 @@ class Predictor:
             threshold = 0.5
             if name == LSTM_NAME:
                 probability, threshold, unknown = lstm.analyze(bundle, processed)
+            elif name == RNN_NAME:
+                probability = rnn.predict(bundle, processed)
             elif name == IMPROVED_NAME:
                 probability = embedding.predict_improved(bundle, content)
                 threshold = bundle["threshold"]
@@ -151,7 +151,7 @@ def create_app(model_dir):
     @app.get("/api/health")
     def health():
         return jsonify(model_loaded=bool(pred.loaded), lstm=LSTM_NAME in pred.loaded,
-                       improved_svm=IMPROVED_NAME in pred.loaded,
+                       birnn=RNN_NAME in pred.loaded, improved_svm=IMPROVED_NAME in pred.loaded,
                        demo=bool(pred.metrics and pred.metrics.get("demo")), errors=pred.errors,
                        chatbot=True,
                        subject_holdout_svm=pred.subject_holdout_metrics is not None,

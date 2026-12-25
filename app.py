@@ -11,15 +11,13 @@ BACKEND = ROOT / "python_project"
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 
-from python_project import embedding, lstm, rnn
+from python_project import embedding, lstm
 from python_project.preprocessing import clean_light, preprocess_heavy
 from python_project.ranked_list import NewsIndex
 from python_project.recommendation import NewsRecommender
 from python_project.chatbot import ProjectChatbot, MAX_MESSAGE_CHARS
 
-BASE_NAME = "TF-IDF + Logistic Regression"
 LSTM_NAME = "LSTM"
-SBERT_NAME = "SBERT + SVM"
 IMPROVED_NAME = "Char TF-IDF (cased) + SVM"
 
 
@@ -58,12 +56,11 @@ class Predictor:
         )
         self.loaded = {}
         self.errors = []
+        # The active application intentionally uses only two classifiers:
+        # the primary research-extended Character TF-IDF + SVM and one LSTM.
         loaders = {
-            BASE_NAME: embedding.load_baseline,
-            "BiRNN": rnn.load,
             LSTM_NAME: lstm.load,
             IMPROVED_NAME: load_improved_svm,
-            SBERT_NAME: embedding.load_sbert
         }
         for name, load in loaders.items():
             try:
@@ -89,11 +86,6 @@ class Predictor:
             threshold = 0.5
             if name == LSTM_NAME:
                 probability, threshold, unknown = lstm.analyze(bundle, processed)
-            elif name == "BiRNN":
-                probability = rnn.predict(bundle, processed)
-            elif name == BASE_NAME:
-                probability = embedding.predict_baseline(bundle, content)
-                threshold = bundle.get("threshold", 0.5)
             elif name == IMPROVED_NAME:
                 probability = embedding.predict_improved(bundle, content)
                 threshold = bundle["threshold"]
@@ -103,9 +95,6 @@ class Predictor:
                     "lower": lower_score,
                     "changed": bool((probability >= threshold) != (lower_score >= threshold))
                 }
-            else:
-                probability = embedding.predict_sbert(bundle, content)
-                threshold = bundle["threshold"]
 
             results[name] = {
                 "label": "fake" if probability >= threshold else "real",
@@ -161,10 +150,10 @@ def create_app(model_dir):
 
     @app.get("/api/health")
     def health():
-        return jsonify(model_loaded=bool(pred.loaded), lstm=LSTM_NAME in pred.loaded, baseline=BASE_NAME in pred.loaded,
-                       improved_svm=IMPROVED_NAME in pred.loaded, sbert_svm=SBERT_NAME in pred.loaded,
+        return jsonify(model_loaded=bool(pred.loaded), lstm=LSTM_NAME in pred.loaded,
+                       improved_svm=IMPROVED_NAME in pred.loaded,
                        demo=bool(pred.metrics and pred.metrics.get("demo")), errors=pred.errors,
-                       chatbot=True, birnn="BiRNN" in pred.loaded,
+                       chatbot=True,
                        subject_holdout_svm=pred.subject_holdout_metrics is not None,
                        recommendations_available=recommender is not None,
                        recommendation_documents=recommender.document_count if recommender else 0,

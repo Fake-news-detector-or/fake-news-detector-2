@@ -526,6 +526,6 @@ The live application architecture uses **LSTM + Character TF-IDF + Linear SVM**.
 
 The research comparison belongs inside `embedding.ipynb`: compare the paper-based SVM approach with the project's extended SVM. Do not present the RNN or LSTM as the research-paper extension.
 
-The saved RNN checkpoint (`best_model.pt.zip`) and vocabulary (`birnn_vocab.json`) are loaded by the live app as **Bidirectional Simple RNN**. The model is shown as a third live predictor alongside LSTM and Character TF-IDF + SVM. Per-article scores are available; aggregate accuracy and Macro F1 are not currently saved, so the comparison table marks those metrics as not recorded rather than inventing values.
+The saved RNN checkpoint (`best_model.pt.zip`) and vocabulary (`birnn_vocab.json`) are loaded by the live app as **Simple RNN**. The model is shown as a third live predictor alongside LSTM and Character TF-IDF + SVM. The UI labels this model Simple RNN while loading the existing saved BiRNN checkpoint. The comparison section displays its live prediction beside LSTM and Character SVM for the same article; the static accuracy table remains limited to models with verified saved aggregate test metrics.
 
 All seven notebooks are the presentation and code-explanation locations for their respective components. The web application uses the Python modules and saved model artifacts; running a notebook is not required to start the website.

@@ -78,3 +78,74 @@ L. Malarvizhi, *A Leakage-Controlled Hybrid Word-Character TF-IDF Framework for 
 - **Ranked search / Information Retrieval:** `notebooks/ranked_list.ipynb`.
 
 The seven notebook filenames above are the actual files under `python_project/notebooks/`; they do not have numeric prefixes.
+
+
+## توزيع مسؤوليات الفريق (7 أعضاء)
+
+| العضو | المسؤولية | Notebook | Python module |
+|---|---|---|---|
+| Member 1 | Preprocessing | `preprocessing.ipynb` | `preprocessing.py` |
+| Member 2 | Embedding & Research Model (Primary) | `embedding.ipynb` | `embedding.py` |
+| Member 3 | Simple RNN | `rnn.ipynb` | `rnn.py` |
+| Member 4 | LSTM | `lstm.ipynb` | `lstm.py` |
+| Member 5 | Chatbot | `chatbot.ipynb` | `chatbot.py` |
+| Member 6 | Recommendation System | `recommendation.ipynb` | `recommendation.py` |
+| Member 7 | Ranked List / Information Retrieval | `ranked_list.ipynb` | `ranked_list.py` |
+
+## خريطة الموديلات والـComponents
+
+| Model / Component | Notebook |
+|---|---|
+| Text cleaning, tokenization, stopwords, stemming, lemmatization | `preprocessing.ipynb` |
+| TF-IDF, Character N-grams, Linear SVM, Research Paper Extension | `embedding.ipynb` |
+| Simple RNN, Embedding Layer, Hidden States, Sequence Classification | `rnn.ipynb` |
+| LSTM gates and Cell State | `lstm.ipynb` |
+| FAQ, Rule-based Responses, Retrieval Chatbot | `chatbot.ipynb` |
+| Content-Based and Collaborative Filtering | `recommendation.ipynb` |
+| Boolean Retrieval, Inverted Index, TF-IDF Ranking, Cosine and Jaccard | `ranked_list.ipynb` |
+
+## أجزاء التطبيق المشتركة
+
+| Component | Files |
+|---|---|
+| Model Evaluation | `app.py` + `web/app.js` |
+| Model Loading / Prediction API | `app.py` |
+| Website Interface | `web/index.html` |
+| Website Styling | `web/styles.css` |
+| API Integration | `app.py` |
+| Model Weights / Evaluation Artifacts | `python_project/models/` |
+
+## اختيار الموديلات للمناقشة
+
+الموديلات المختارة للعرض هي **Simple RNN** و**LSTM**، بالإضافة إلى الموديل الأساسي **Character TF-IDF + Linear SVM**. المقارنة البحثية الأساسية تكون بين تطبيق الـSVM المبني على الورقة البحثية والنسخة المطوّرة في المشروع، وتُشرح بالكامل في `embedding.ipynb`.
+
+**تنبيه تنفيذي:** ملف `rnn.py` والـcheckpoint الحالي يجب أن يكونا مبنيين على Simple RNN أحادي الاتجاه قبل تقديمه على أنه Simple RNN. لا يكفي تغيير الاسم من BiRNN؛ يجب تحديث المعمارية والأوزان المتوافقة معها معاً. إلى أن يتم ذلك، لا تعتبر هذه النقطة مؤكدة في نسخة التشغيل.
+
+## هيكل العرض النهائي
+
+```text
+FakeNews/
+├── data/
+│   └── ISOT/
+├── python_project/
+│   ├── models/
+│   ├── notebooks/
+│   │   ├── preprocessing.ipynb
+│   │   ├── embedding.ipynb
+│   │   ├── rnn.ipynb
+│   │   ├── lstm.ipynb
+│   │   ├── chatbot.ipynb
+│   │   ├── recommendation.ipynb
+│   │   └── ranked_list.ipynb
+│   ├── preprocessing.py
+│   ├── embedding.py
+│   ├── rnn.py
+│   ├── lstm.py
+│   ├── chatbot.py
+│   ├── recommendation.py
+│   └── ranked_list.py
+├── web/
+├── app.py
+├── README.md
+└── Architecture_Images/
+```

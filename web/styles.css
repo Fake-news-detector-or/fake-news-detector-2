@@ -1451,3 +1451,64 @@ h3 {
         font-size: 1rem;
     }
 }
+
+
+/* ===== Larger desktop typography and model-evaluation readability ===== */
+body {
+    font-size: 20px;
+    line-height: 1.72;
+}
+header, main, footer, details {
+    max-width: 1280px;
+}
+.similar-news {
+    max-width: 1232px;
+}
+.panel {
+    padding: 30px;
+}
+h1 { font-size: clamp(2.1rem, 4vw, 3rem); }
+h2 { font-size: clamp(1.65rem, 2.5vw, 2rem); }
+h3 { font-size: 1.35rem; }
+label, input, textarea, select, button,
+.mrow, .legend, dl, table,
+.recommendation, .recommendation-meta {
+    font-size: 1.12rem;
+}
+.note, .eval-footnote, .eval-subtitle,
+.search-summary span, .eval-kicker,
+.eval-stats span, .eval-splits span {
+    font-size: 1rem;
+    line-height: 1.65;
+}
+.eval-primary h3, .eval-compare h3 {
+    font-size: 1.35rem;
+}
+.eval-stats strong {
+    font-size: 1.7rem;
+}
+.eval-table th, .eval-table td {
+    padding: 14px 16px;
+    font-size: 1.08rem;
+}
+.recommendation {
+    padding: 20px 6px;
+}
+.recommendation p {
+    font-size: 1.08rem;
+    line-height: 1.7;
+}
+button {
+    padding: 14px 22px;
+}
+@media (max-width: 650px) {
+    body { font-size: 17px; }
+    .panel { padding: 18px; }
+    .similar-news { width: calc(100% - 24px); }
+    label, input, textarea, select, button,
+    .mrow, .legend, dl, table,
+    .recommendation, .recommendation-meta {
+        font-size: 1rem;
+    }
+    .eval-table th, .eval-table td { padding: 9px 8px; }
+}

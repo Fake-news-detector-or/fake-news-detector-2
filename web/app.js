@@ -34,9 +34,6 @@ fetch("/api/health")
         if (h.improved_svm) {
             namesList.push("primary Character TF-IDF + SVM");
         }
-        if (h.birnn) {
-            namesList.push("BiRNN");
-        }
         if (h.lstm) {
             namesList.push("LSTM");
         }
@@ -119,7 +116,7 @@ fetch("/api/metrics")
             : "";
 
         $("perfbody").innerHTML = primaryHtml + comparisonHtml +
-            '<p class="eval-footnote">Active prediction models: BiRNN, LSTM, and the research-extended Character TF-IDF + SVM. BiRNN is enabled for live prediction; an aggregate BiRNN score is not included because no matching saved evaluation row was found. ISOT labels are dataset labels, not independent fact-checks.</p>';
+            '<p class="eval-footnote">Active prediction models: LSTM and the research-extended Character TF-IDF + SVM. The RNN notebook is a separate presentation component and is not part of the live prediction pipeline. ISOT labels are dataset labels, not independent fact-checks.</p>';
         $("perf").hidden = false;
     });
 
@@ -330,7 +327,7 @@ $("search-form").onsubmit = async (event) => {
             }
             resultsHtml += `
       <article class="recommendation">
-        <b>#${index + 1} · ${pct(item.similarity)} match</b>
+        <b>#${index + 1} · Similarity ${pct(item.similarity)}</b>
         <p>${esc(item.snippet)}</p>
         <button class="ghost" data-save="${item.id}">${saveText}</button>
       </article>`;
@@ -418,7 +415,7 @@ $("recommend").onclick = async () => {
         <div class="recommendation-meta">
           <b>#${item.rank}</b>
           <span class="${item.label}">${datasetLabel} in dataset</span>
-          <span>${(item.similarity * 100).toFixed(1)}% match score</span>
+          <span>Similarity: ${(item.similarity * 100).toFixed(1)}%</span>
         </div>
         <p>${esc(item.snippet)}</p>
       </article>`;

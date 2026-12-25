@@ -80,7 +80,6 @@ fetch("/api/metrics")
         const rows = [
             ["LSTM", historical["LSTM"]],
             ["Character TF-IDF + SVM", historical["Char TF-IDF (cased) + SVM"]],
-            ["TF-IDF + Logistic Regression", historical["TF-IDF + Logistic Regression"]],
         ].filter(([, values]) => values && Number.isFinite(values.accuracy));
 
         const primaryHtml = test

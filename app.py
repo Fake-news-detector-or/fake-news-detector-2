@@ -18,7 +18,7 @@ from python_project.recommendation import NewsRecommender
 from python_project.chatbot import ProjectChatbot, MAX_MESSAGE_CHARS
 
 LSTM_NAME = "LSTM"
-RNN_NAME = "Bidirectional Simple RNN"
+RNN_NAME = "Simple RNN"
 IMPROVED_NAME = "Char TF-IDF (cased) + SVM"
 
 

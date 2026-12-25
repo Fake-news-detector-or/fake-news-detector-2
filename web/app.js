@@ -35,7 +35,7 @@ fetch("/api/health")
             namesList.push("primary Character TF-IDF + SVM");
         }
         if (h.birnn) {
-            namesList.push("Bidirectional Simple RNN");
+            namesList.push("Simple RNN");
         }
         if (h.lstm) {
             namesList.push("LSTM");
@@ -106,23 +106,25 @@ fetch("/api/metrics")
                 <td>${(values.accuracy * 100).toFixed(2)}%</td>
                 <td>${(values.macro_f1 * 100).toFixed(2)}%</td></tr>`).join("");
 
-        const rnnComparisonRow = `
-            <tr><td>Bidirectional Simple RNN</td><td>Not recorded</td><td>Not recorded</td></tr>`;
         const comparisonHtml = rows.length
             ? `
               <div class="eval-compare">
                 <h3>Quick comparison · saved evaluation results</h3>
                 <table class="eval-table">
                   <thead><tr><th>Model</th><th>Accuracy</th><th>Macro F1</th></tr></thead>
-                  <tbody>${comparisonRows}${rnnComparisonRow}</tbody>
+                  <tbody>${comparisonRows}</tbody>
                 </table>
-                <p class="note">LSTM and Character SVM values are saved aggregate results from the original test split. The saved Bidirectional Simple RNN checkpoint is active for live predictions, but this repository does not contain verified aggregate test metrics for it yet. Its per-article verdict and score appear in the Analysis panel.</p>
-                <p class="note">The primary score above uses the stricter subject-grouped split, so it is shown separately from the original-split comparison.</p>
+                <p class="note">These saved aggregate scores use the original test split. The primary score above uses the stricter subject-grouped split, so it is shown separately from the original-split comparison.</p>
+                <div class="live-compare">
+                  <h3>Live model comparison · latest analyzed article</h3>
+                  <div id="live-model-comparison"><p class="note">Analyze an article to compare the three saved models here.</p></div>
+                  <p class="note">Simple RNN uses its saved BiRNN checkpoint. This table compares the three models on the same article; it is not an aggregate test-accuracy table.</p>
+                </div>
               </div>`
             : "";
 
         $("perfbody").innerHTML = primaryHtml + comparisonHtml +
-            '<p class="eval-footnote">Active prediction models: Bidirectional Simple RNN, LSTM, and the research-extended Character TF-IDF + SVM. Aggregate Bidirectional Simple RNN test metrics are not saved yet; its live per-article result is shown above. ISOT labels are dataset labels, not independent fact-checks.</p>';
+            '<p class="eval-footnote">Active prediction models: Simple RNN, LSTM, and the research-extended Character TF-IDF + SVM. The live comparison below reports each model's score on the latest analyzed article. ISOT labels are dataset labels, not independent fact-checks.</p>';
         $("perf").hidden = false;
     });
 
@@ -137,6 +139,10 @@ function invalidate() {
     revision++;
     $("result").innerHTML =
         '<span class="eyebrow">Model analysis</span><p>Ready for a new analysis.</p>';
+    const liveComparison = $("live-model-comparison");
+    if (liveComparison) {
+        liveComparison.innerHTML = '<p class="note">Analyze an article to compare the three saved models here.</p>';
+    }
     $("sample-status").textContent = "";
     if (window.ProjectChat) window.ProjectChat.clearAnalysis();
 }
@@ -212,6 +218,18 @@ $("go").onclick = async () => {
         }
         if (version !== revision) return;
         if (window.ProjectChat) window.ProjectChat.setLastAnalysis(d);
+        const liveComparison = $("live-model-comparison");
+        if (liveComparison) {
+            const comparisonRows = Object.entries(d.models).map(([name, model]) => {
+                const label = model.label === "fake" ? "Fake" : "Real";
+                return `<tr><td>${esc(name === "Simple RNN" ? "Simple RNN" : name)}</td><td><b class="${model.label}">${label}</b></td><td>${pct(model.p_fake)}</td></tr>`;
+            }).join("");
+            liveComparison.innerHTML = `
+              <table class="eval-table">
+                <thead><tr><th>Model</th><th>Prediction</th><th>Fake score</th></tr></thead>
+                <tbody>${comparisonRows}</tbody>
+              </table>`;
+        }
         if (d.reference)
             $("sample-status").textContent =
                 "Test article #" + sampleId + " · Label revealed in analysis.";

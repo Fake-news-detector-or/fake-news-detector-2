@@ -18,13 +18,13 @@ python -m pip install -r python_project\requirements.txt
 
 | الملف | الجزء |
 |---|---|
-| `01_preprocessing.ipynb` | Preprocessing |
-| `02_embedding.ipynb` | Embedding |
-| `03_rnn.ipynb` | RNN |
-| `04_lstm.ipynb` | LSTM |
-| `05_chatbot.ipynb` | Chatbot |
-| `06_recommendation.ipynb` | Recommendation |
-| `07_ranked_list.ipynb` | Ranked List |
+| `preprocessing.ipynb` | Preprocessing |
+| `embedding.ipynb` | TF-IDF, Logistic Regression, SBERT + SVM, Character TF-IDF + SVM |
+| `rnn.ipynb` | BiRNN |
+| `lstm.ipynb` | LSTM |
+| `chatbot.ipynb` | Hybrid FAQ chatbot |
+| `recommendation.ipynb` | Content-based and collaborative recommendations |
+| `ranked_list.ipynb` | Boolean search, inverted index, Cosine and Jaccard ranking |
 
 هذه الملفات للعرض وفهم الكود فقط. تشغيل الموقع يعتمد على ملفات Python والموديلات المحفوظة، ولا يتطلب تشغيل أو تدريب أي Notebook.
 
@@ -64,3 +64,17 @@ L. Malarvizhi, *A Leakage-Controlled Hybrid Word-Character TF-IDF Framework for 
 شغّل `python -m python_project.embedding` لتكرار تجربة البونص. شغّل `python -m python_project.embedding --section` لو عايز تمرين Naive Bayes وLogistic Regression. التجربتين منفصلتين عن توقعات الموقع ومش بيغيّروا الأوزان المحفوظة.
 
 ملاحظة: أرقام `bonus.pdf` و`python_project\models\metrics.json` توثّق التجارب/الموديلات السابقة، وليست قياسًا للموديل الجديد. نتيجة الموديل الذي يستخدمه الموقع الآن موجودة في `python_project\models\char_svm_subject_holdout_metrics.json`.
+
+## Model-to-notebook map
+
+- **TF-IDF + Logistic Regression:** `notebooks/embedding.ipynb`.
+- **SBERT + SVM:** `notebooks/embedding.ipynb`.
+- **Character TF-IDF + SVM:** `notebooks/embedding.ipynb`; the current subject-held-out training/evaluation procedure is in `experiments/retrain_char_svm.py`.
+- **BiRNN:** `notebooks/rnn.ipynb`.
+- **LSTM:** `notebooks/lstm.ipynb`.
+- **Text preprocessing:** `notebooks/preprocessing.ipynb`.
+- **Chatbot:** `notebooks/chatbot.ipynb`.
+- **Recommendation:** `notebooks/recommendation.ipynb`.
+- **Ranked search / Information Retrieval:** `notebooks/ranked_list.ipynb`.
+
+The seven notebook filenames above are the actual files under `python_project/notebooks/`; they do not have numeric prefixes.

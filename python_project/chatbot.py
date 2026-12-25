@@ -65,10 +65,9 @@ FAQ: List[Tuple[List[str], str]] = [
     (
         ["which models are available", "what models do you use", "ايه الموديلات",
          "ما هي النماذج المستخدمة"],
-        "The active application uses two classifiers: the primary Character TF-IDF + SVM, "
-        "which extends the paper-style word/character approach with six writing-style features, "
-        "and one secondary LSTM sequence classifier. The research comparison is between the "
-        "paper-style SVM and our extended SVM, not between the SVM and LSTM."
+        "The active application uses three classifiers: BiRNN, LSTM, and the primary "
+        "Character TF-IDF + Linear SVM. The SVM is the research-based model extended with "
+        "character n-grams and six writing-style features."
     ),
     (
         ["does it work on arabic news", "does it support arabic", "هل يكشف الاخبار العربية",

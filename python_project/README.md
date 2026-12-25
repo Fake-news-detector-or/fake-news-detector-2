@@ -16,8 +16,8 @@ python -m pip install -r python_project\requirements.txt
 
 | الملف | المهمة |
 |---|---|
-| preprocessing.py | تنظيف الخبر وLemmatization للموديلات وStemming للبحث |
-| embedding.py | TF-IDF وLogistic Regression وSBERT وتجربة البونص |
+| preprocessing.ipynb | تنظيف الخبر وLemmatization للموديلات وStemming للبحث |
+| embedding.ipynb | TF-IDF وLogistic Regression وSBERT وتجربة البونص |
 | `..\experiments\retrain_char_svm.py` | تدريب SVM الحالي واختباره على فئات موضوع محجوزة بالكامل |
 | rnn.py | BiRNN وترجمة عبارات النتيجة باستخدام GRU وAttention |
 | lstm.py | تجهيز المدخلات وتوقع LSTM وتقييم عينة اختبار |

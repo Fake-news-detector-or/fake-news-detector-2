@@ -15,7 +15,30 @@ def load(folder):
     vocabulary = {}
     for index, word in enumerate(words):
         vocabulary[word] = index
-    model = keras.models.load_model(folder / "lstm_model.keras", compile=False)
+    model_path = folder / "lstm_model.keras"
+    try:
+        model = keras.models.load_model(model_path, compile=False)
+    except (ValueError, TypeError) as error:
+        if "quantization_config" not in str(error):
+            raise
+        # Older Keras versions reject this optional, null config field.
+        import zipfile
+        with zipfile.ZipFile(model_path) as archive:
+            config = json.loads(archive.read("config.json"))
+
+        def remove_null_quantization(value):
+            if isinstance(value, dict):
+                if value.get("quantization_config", 1) is None:
+                    value.pop("quantization_config")
+                for item in value.values():
+                    remove_null_quantization(item)
+            elif isinstance(value, list):
+                for item in value:
+                    remove_null_quantization(item)
+
+        remove_null_quantization(config)
+        model = keras.models.model_from_json(json.dumps(config))
+        model.load_weights(model_path)
     return model, vocabulary, settings
 
 def predict(bundle, texts):

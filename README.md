@@ -105,7 +105,7 @@ FakeNews/
 ├── app.py
 ├── README.md
 └── Architecture_Images/
-    ├── FakeNews_Class_Diagram.png
+    ├── FakeNews_System_Architecture.svg
     └── README.md
 ```
 

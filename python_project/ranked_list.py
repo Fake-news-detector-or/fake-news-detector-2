@@ -365,8 +365,18 @@ class NewsIndex:
         else:
             scores = {document_id: 0.0 for document_id in matches}
 
-        ordered = ranking(matches, scores, limit)
-        return [self.item(document_id, scores[document_id]) for document_id in ordered]
+        ordered = ranking(matches, scores, len(matches))
+        results = [
+            self.item(document_id, scores[document_id])
+            for document_id in ordered[:max(1, int(limit))]
+        ]
+        return {
+            "results": results,
+            "total_matches": len(matches),
+            "returned": len(results),
+            "requested": max(1, int(limit)),
+            "method": method,
+        }
 
     def item(self, index, score):
         article = self.news.iloc[index]

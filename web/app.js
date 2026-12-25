@@ -34,6 +34,9 @@ fetch("/api/health")
         if (h.improved_svm) {
             namesList.push("primary Character TF-IDF + SVM");
         }
+        if (h.birnn) {
+            namesList.push("Bidirectional Simple RNN");
+        }
         if (h.lstm) {
             namesList.push("LSTM");
         }
@@ -103,20 +106,23 @@ fetch("/api/metrics")
                 <td>${(values.accuracy * 100).toFixed(2)}%</td>
                 <td>${(values.macro_f1 * 100).toFixed(2)}%</td></tr>`).join("");
 
+        const rnnComparisonRow = `
+            <tr><td>Bidirectional Simple RNN</td><td>Not recorded</td><td>Not recorded</td></tr>`;
         const comparisonHtml = rows.length
             ? `
               <div class="eval-compare">
-                <h3>Quick comparison · original test split</h3>
+                <h3>Quick comparison · saved evaluation results</h3>
                 <table class="eval-table">
                   <thead><tr><th>Model</th><th>Accuracy</th><th>Macro F1</th></tr></thead>
-                  <tbody>${comparisonRows}</tbody>
+                  <tbody>${comparisonRows}${rnnComparisonRow}</tbody>
                 </table>
-                <p class="note">These saved comparison scores use the original split; the primary score above uses the stricter subject-grouped split. They are shown separately, not as a direct head-to-head.</p>
+                <p class="note">LSTM and Character SVM values are saved aggregate results from the original test split. The saved Bidirectional Simple RNN checkpoint is active for live predictions, but this repository does not contain verified aggregate test metrics for it yet. Its per-article verdict and score appear in the Analysis panel.</p>
+                <p class="note">The primary score above uses the stricter subject-grouped split, so it is shown separately from the original-split comparison.</p>
               </div>`
             : "";
 
         $("perfbody").innerHTML = primaryHtml + comparisonHtml +
-            '<p class="eval-footnote">Active prediction models: LSTM and the research-extended Character TF-IDF + SVM. The RNN notebook is a separate presentation component and is not part of the live prediction pipeline. ISOT labels are dataset labels, not independent fact-checks.</p>';
+            '<p class="eval-footnote">Active prediction models: Bidirectional Simple RNN, LSTM, and the research-extended Character TF-IDF + SVM. Aggregate Bidirectional Simple RNN test metrics are not saved yet; its live per-article result is shown above. ISOT labels are dataset labels, not independent fact-checks.</p>';
         $("perf").hidden = false;
     });
 

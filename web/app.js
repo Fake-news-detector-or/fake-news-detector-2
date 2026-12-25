@@ -248,9 +248,9 @@ $("go").onclick = async () => {
         const realScore = 1 - fakeScore;
         let stampText;
         if (d.label === "fake") {
-            stampText = "Likely fake";
+            stampText = "Likely Fake";
         } else {
-            stampText = "Likely real";
+            stampText = "Likely Real";
         }
         let referenceHtml = "";
         if (d.reference) {
@@ -677,7 +677,7 @@ $("recommend").onclick = async () => {
                 models,
             };
             const verdict =
-                result.label === "fake" ? "Likely fake" : "Likely real";
+                result.label === "fake" ? "Likely Fake" : "Likely Real";
             teaser.hidden = true;
             input.placeholder = "Analysis ready — ask me to explain it…";
             addMessage(

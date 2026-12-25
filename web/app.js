@@ -390,6 +390,10 @@ $("ranked").onclick = (event) => {
 $("recommend").onclick = async () => {
     const out = $("similar-results"),
         btn = $("recommend");
+    if (!$("title").value.trim() && !$("text").value.trim() && favorites.length === 0) {
+        out.innerHTML = '<p class="err">Enter an article or save at least one ranked-search result first.</p>';
+        return;
+    }
     btn.disabled = true;
     btn.textContent = "Finding similar news...";
     try {

@@ -31,24 +31,11 @@ fetch("/api/health")
     .then((r) => r.json())
     .then((h) => {
         const namesList = [];
-        if (h.birnn) {
-            namesList.push("BiRNN");
+        if (h.improved_svm) {
+            namesList.push("primary Character TF-IDF + SVM");
         }
         if (h.lstm) {
             namesList.push("LSTM");
-        }
-        if (h.baseline) {
-            namesList.push("baseline");
-        }
-        if (h.improved_svm) {
-            if (h.subject_holdout_svm) {
-                namesList.push("subject-held-out char TF-IDF + SVM");
-            } else {
-                namesList.push("char TF-IDF + SVM");
-            }
-        }
-        if (h.sbert_svm) {
-            namesList.push("SBERT + SVM");
         }
         const names = namesList.join(" + ");
         let statusText;
@@ -96,30 +83,6 @@ fetch("/api/metrics")
                     ? (values[key] * 100).toFixed(2) + "%"
                     : "—",
             );
-        const historicalRows = [];
-        for (const [name, testValues] of Object.entries(m.models || {})) {
-            const extra = (m.extra_models || {})[name] || {};
-            const train = extra.train || null;
-            const validation = extra.validation || extra.val || testValues.validation || null;
-            for (const [splitName, values] of [
-                ["Train", train],
-                ["Validation", validation],
-                ["Test", testValues],
-            ]) {
-                historicalRows.push(
-                    "<tr><td>" + esc(name) + "</td><td>" + splitName + "</td>" +
-                    metricCells(values).map((value) => "<td>" + value + "</td>").join("") +
-                    "</tr>",
-                );
-            }
-        }
-        const historicalTable = `
-            <h3>Model comparison · accuracy, precision, recall and macro F1</h3>
-            <p class="note">Train, validation and test results are shown separately. A dash means that split metric was not saved for that model. These historical models use the original split, not the subject-held-out stress test.</p>
-            <div class="table-scroll"><table>
-                <thead><tr><th>Model</th><th>Split</th>${cols.map((c) => "<th>" + c[1] + "</th>").join("")}</tr></thead>
-                <tbody>${historicalRows.join("")}</tbody>
-            </table></div>`;
         const current = m.current_model;
         const currentSplits = current
             ? [
@@ -136,15 +99,15 @@ fetch("/api/metrics")
         }
         const currentSummary = current
             ? `
-                <h3>Live model · subject-held-out evaluation</h3>
-                <p class="note">${esc(current.model)} · ${current.test.articles} held-out test articles. The model selection and threshold were finalized without using the final test split.</p>
+                <h3>Primary model · Character TF-IDF + SVM</h3>
+                <p class="note">${current.test.articles.toLocaleString()} subject-held-out test articles. The same primary model is reported across train, validation and test; the LSTM is shown as a secondary prediction model, not part of this research-paper comparison.</p>
                 <div class="table-scroll"><table>
                     <thead><tr><th>Split</th>${cols.map((c) => "<th>" + c[1] + "</th>").join("")}</tr></thead>
                     <tbody>${currentRows}</tbody>
                 </table></div>`
-            : "<p class='note'>Subject-held-out model metrics are not available.</p>";
-        $("perfbody").innerHTML = currentSummary + historicalTable +
-            '<p class="note">ISOT labels are dataset categories, not independent fact-checks. Subject-held-out evaluation is a stress test inside this dataset; it does not prove generalization to unseen publishers or real-world truth.</p>';
+            : "<p class='note'>Primary subject-held-out SVM metrics are not available. Check that the subject-holdout model artifacts exist in python_project/models/.</p>";
+        $("perfbody").innerHTML = currentSummary +
+            '<p class="note">The LSTM is the only secondary sequence model. ISOT labels are dataset categories, not independent fact-checks. Subject-held-out evaluation is a stress test inside this dataset; it does not prove generalization to unseen publishers or real-world truth.</p>';
         $("perf").hidden = false;
     });
 

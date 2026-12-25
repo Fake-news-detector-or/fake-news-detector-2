@@ -84,12 +84,10 @@ class Predictor:
             raise ValueError("Please paste a few English sentences.")
 
         results = {}
-        details = {"unknown_rate": 0}
         for name, bundle in self.loaded.items():
             threshold = 0.5
             if name == LSTM_NAME:
                 probability, threshold, unknown = lstm.analyze(bundle, processed)
-                details["unknown_rate"] = unknown
             elif name == "BiRNN":
                 probability = rnn.predict(bundle, processed)
             elif name == BASE_NAME:

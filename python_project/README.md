@@ -12,20 +12,21 @@ python -m pip install -r python_project\requirements.txt
 
 اضغط **F5** واختار **Fake News Detector**. المتصفح هيفتح على [localhost:5098](http://127.0.0.1:5098) بعد التحميل. أو شغّل من جذر المشروع `python app.py` وافتح [localhost:5097](http://127.0.0.1:5097). أول تشغيل على جهاز جديد محتاج إنترنت لتنزيل بيانات NLTK ونسخة SBERT. مفيش تدريب عند فتح الموقع.
 
-## تقسيمة المناقشة
+## ملفات العرض والمناقشة
 
-| الملف | المهمة |
+استخدم ملفات Notebook السبعة المرقمة فقط من داخل `notebooks/`:
+
+| الملف | الجزء |
 |---|---|
-| preprocessing.ipynb | تنظيف الخبر وLemmatization للموديلات وStemming للبحث |
-| embedding.ipynb | TF-IDF وLogistic Regression وSBERT وتجربة البونص |
-| `..\experiments\retrain_char_svm.py` | تدريب SVM الحالي واختباره على فئات موضوع محجوزة بالكامل |
-| rnn.py | BiRNN وترجمة عبارات النتيجة باستخدام GRU وAttention |
-| lstm.py | تجهيز المدخلات وتوقع LSTM وتقييم عينة اختبار |
-| ranked_list.py | Inverted index وAND وOR وNOT والترتيب بـCosine أو Jaccard |
-| recommendation.py | ترشيحات حسب المحتوى واختيارات التبويبات المتشابهة |
-| chatbot.py | أسئلة المشروع وشرح آخر نتيجة وتذكّر الموديل |
-| `..\web\` | ملفات الواجهة منفصلة: index.html وstyles.css وapp.js |
-| `..\data\ISOT\` | ملفات Fake.csv وTrue.csv الأصلية من الأرشيف المرفق |
+| `01_preprocessing.ipynb` | Preprocessing |
+| `02_embedding.ipynb` | Embedding |
+| `03_rnn.ipynb` | RNN |
+| `04_lstm.ipynb` | LSTM |
+| `05_chatbot.ipynb` | Chatbot |
+| `06_recommendation.ipynb` | Recommendation |
+| `07_ranked_list.ipynb` | Ranked List |
+
+هذه الملفات للعرض وفهم الكود فقط. تشغيل الموقع يعتمد على ملفات Python والموديلات المحفوظة، ولا يتطلب تشغيل أو تدريب أي Notebook.
 
 ## معالجة فرط التعلّم وإعادة التدريب
 

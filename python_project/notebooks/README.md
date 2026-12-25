@@ -6,7 +6,7 @@ These are the **seven notebooks** used by the seven team members. Their filename
 |---|---|---|---|
 | 1 | Preprocessing | [preprocessing.ipynb](preprocessing.ipynb) | `preprocessing.py` |
 | 2 | Embedding & Research Model (Primary) | [embedding.ipynb](embedding.ipynb) | `embedding.py` |
-| 3 | Simple RNN | [rnn.ipynb](rnn.ipynb) | `rnn.py` |
+| 3 | Bidirectional Simple RNN | [rnn.ipynb](rnn.ipynb) | `rnn.py` |
 | 4 | LSTM | [lstm.ipynb](lstm.ipynb) | `lstm.py` |
 | 5 | Chatbot | [chatbot.ipynb](chatbot.ipynb) | `chatbot.py` |
 | 6 | Recommendation System | [recommendation.ipynb](recommendation.ipynb) | `recommendation.py` |
@@ -36,7 +36,7 @@ The Flask application loads the saved artifacts from `python_project/models/`. D
 | SBERT embeddings + SVM | `embedding.ipynb` | `embedding.py` |
 | Character TF-IDF + SVM (cased / improved SVM) | `embedding.ipynb` | `embedding.py` |
 | Current subject-held-out Character TF-IDF + SVM | `embedding.ipynb` for inference and feature explanation | Training/evaluation: `experiments/retrain_char_svm.py`; metrics: `models/char_svm_subject_holdout_metrics.json` |
-| RNN presentation component (not loaded by the live app) | `rnn.ipynb` | `rnn.py` |
+| Bidirectional Simple RNN live classifier | `rnn.ipynb` | `rnn.py` + `models/best_model.pt.zip` + `models/birnn_vocab.json` |
 | LSTM sequence classifier | `lstm.ipynb` | `lstm.py` |
 | Hybrid FAQ chatbot (rules + retrieval) | `chatbot.ipynb` | `chatbot.py` |
 | Content-based and collaborative news recommendations | `recommendation.ipynb` | `recommendation.py` |
@@ -51,7 +51,7 @@ The Flask application loads the saved artifacts from `python_project/models/`. D
 |---|---|
 | Text cleaning, tokenization, stopwords, stemming, lemmatization | `preprocessing.ipynb` |
 | TF-IDF, Character N-grams, Linear SVM, Research Paper Extension | `embedding.ipynb` |
-| RNN presentation component, Embedding Layer, Hidden States, Sequence Classification | `rnn.ipynb` |
+| Bidirectional Simple RNN, Embedding Layer, Hidden States, Sequence Classification | `rnn.ipynb` |
 | LSTM gates and Cell State | `lstm.ipynb` |
 | FAQ, Rule-based Responses and Retrieval | `chatbot.ipynb` |
 | Content-Based and Collaborative Filtering | `recommendation.ipynb` |
@@ -67,4 +67,4 @@ The Flask application loads the saved artifacts from `python_project/models/`. D
 
 **Research comparison:** keep the paper-based SVM versus the project's extended SVM comparison in `embedding.ipynb`. RNN and LSTM are separate sequence-model components, not the research-paper extension.
 
-The RNN notebook remains a separate presentation component. The live Flask application does not load RNN, so BiRNN is not shown as an active model in the website.
+The saved checkpoint is loaded by the live Flask application as the third predictor, displayed as **Bidirectional Simple RNN** (no framework prefix in the UI). The checkpoint currently has no verified aggregate test metrics in the repository; the website therefore displays per-article predictions and marks aggregate accuracy/Macro F1 as not recorded.

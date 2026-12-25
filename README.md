@@ -1,12 +1,446 @@
 # Fake News Detector
+### An Integrated Machine Learning, Natural Language Processing & Intelligent News Retrieval Platform
 
-The backend source files and model artifacts are grouped in `python_project\`. The user interface is in `web\`, the original ISOT CSV files are in `data\ISOT\`, and the retraining script is in `experiments\`.
+<p align="center">
 
-From the repository root:
+**Detect · Analyze · Retrieve · Recommend**
 
-```powershell
-python -m pip install -r python_project\requirements.txt
+</p>
+
+An end-to-end intelligent news analysis platform that combines Machine Learning, Natural Language Processing (NLP), Information Retrieval, and recommendation techniques to classify news articles as **Real or Fake**, retrieve relevant content, and provide an interactive user experience.
+
+The system is designed with a modular architecture that separates dataset management, model development, inference, information retrieval, and web application functionality.
+
+---
+
+## Overview
+
+Fake News Detector is more than a binary classification model. It integrates multiple intelligent components into a unified application:
+
+- **Fake News Classification:** Machine learning-based identification of potentially fake and real news.
+- **Text Processing:** Text normalization, cleaning, and feature extraction.
+- **Machine Learning:** Character-level TF-IDF and Linear Support Vector Machine (SVM).
+- **Neural Network Components:** Additional RNN and LSTM implementations.
+- **Information Retrieval:** Inverted indexing, Boolean retrieval, and ranked search.
+- **Similarity Analysis:** TF-IDF-based document representation with Cosine and Jaccard similarity.
+- **News Recommendation:** Retrieval of related articles.
+- **Conversational Interface:** A lightweight hybrid rule-based and retrieval-based chatbot.
+- **Web Application:** A Flask-based interface connecting the system components.
+
+## System Architecture
+
+The project follows a modular architecture with clearly separated responsibilities.
+
+```text
+                       USER
+                         |
+                         v
+                 FLASK WEB APPLICATION
+                         |
+              +----------+----------+
+              |          |          |
+              v          v          v
+          PREDICTION   SEARCH     CHATBOT
+              |          |          |
+              v          v          v
+          ML MODELS   NEWS INDEX  CHAT ENGINE
+              |          |          |
+              |          v          |
+              |     RANKING &       |
+              |     SIMILARITY      |
+              |          |          |
+              +----------+----------+
+                         |
+                         v
+                  RESPONSE TO USER
+```
+
+### Core Architecture Layers
+
+| Layer | Responsibility |
+|---|---|
+| Data Layer | Stores and organizes the original news datasets. |
+| Preprocessing Layer | Cleans, normalizes, and prepares text. |
+| Model Layer | Trains and loads machine learning models. |
+| Retrieval Layer | Builds inverted indexes and retrieves relevant documents. |
+| Intelligence Layer | Handles recommendations and chatbot interactions. |
+| Application Layer | Exposes the system through Flask and API endpoints. |
+
+---
+
+## Repository Structure
+
+```text
+FakeNews/
+│
+├── data/
+│   └── ISOT/
+│       ├── Fake.csv
+│       ├── True.csv
+│       └── README.md
+│
+├── experiments/
+│   └── retrain_char_svm.py
+│
+├── python_project/
+│   ├── models/
+│   ├── chatbot.py
+│   ├── embedding.py
+│   ├── lstm.py
+│   ├── preprocessing.py
+│   ├── ranked_list.py
+│   ├── recommendation.py
+│   ├── rnn.py
+│   ├── requirements.txt
+│   └── README.md
+│
+├── web/
+│
+├── app.py
+└── README.md
+```
+
+### Directory Responsibilities
+
+| Directory / File | Description |
+|---|---|
+| `data/ISOT/` | Original Fake and Real news datasets. |
+| `experiments/` | Model training and experimental workflows. |
+| `python_project/models/` | Trained models, checkpoints, and evaluation artifacts. |
+| `preprocessing.py` | Text cleaning and preprocessing utilities. |
+| `embedding.py` | Text representation and embedding functionality. |
+| `lstm.py` | LSTM-based neural network implementation. |
+| `rnn.py` | Recurrent neural network components. |
+| `ranked_list.py` | Information retrieval and ranked document search. |
+| `recommendation.py` | Related-news recommendation functionality. |
+| `chatbot.py` | Conversational logic and retrieval-based responses. |
+| `app.py` | Main Flask application and component integration. |
+
+---
+
+## Dataset & Data Preparation
+
+The project uses the **ISOT Fake News Dataset**, containing two original CSV files:
+
+| Dataset File | Label | Description |
+|---|---:|---|
+| `True.csv` | 0 | Real news articles. |
+| `Fake.csv` | 1 | Fake news articles. |
+
+The original files are merged programmatically into a unified dataset during the retraining workflow.
+
+### Dataset Preparation Pipeline
+
+1. Load real and fake news articles.
+2. Assign binary labels.
+3. Apply text cleaning and normalization.
+4. Remove duplicate records.
+5. Organize related samples into groups.
+6. Split the dataset into training, calibration, validation, and testing subsets.
+
+### Evaluation Data Strategy
+
+| Subset | Purpose |
+|---|---|
+| Training | Learning model parameters. |
+| Calibration | Calibrating prediction probabilities. |
+| Validation | Comparing configurations and selecting the model. |
+| Testing | Evaluating final generalization performance. |
+
+A group-aware stratified splitting strategy is used to reduce information leakage between related samples while maintaining class distribution.
+
+---
+
+## Machine Learning & Classification
+
+### Character-Level TF-IDF + Linear SVM
+
+The improved classification experiment uses character-level TF-IDF features combined with a Linear Support Vector Machine.
+
+This approach captures character patterns and writing structures rather than relying exclusively on complete words.
+
+**Feature extraction configuration:**
+
+```python
+TfidfVectorizer(
+    analyzer="char_wb",
+    ngram_range=(3, 5),
+    min_df=5,
+    max_features=120_000,
+    sublinear_tf=True
+)
+```
+
+### Model Training Workflow
+
+The retraining pipeline includes:
+
+1. Dataset loading and preparation.
+2. Text preprocessing and duplicate removal.
+3. Group-aware stratified data splitting.
+4. Character-level TF-IDF feature extraction.
+5. Linear SVM training.
+6. Hyperparameter comparison using multiple C values.
+7. Probability calibration.
+8. Validation-based model selection.
+9. Final evaluation on the held-out test set.
+10. Saving trained artifacts and evaluation reports.
+
+### Model Selection
+
+Multiple regularization settings are evaluated:
+
+```text
+C = 0.1
+C = 0.3
+C = 1.0
+```
+
+The selected configuration is determined using validation performance rather than test-set results.
+
+### Neural Network Components
+
+The repository also includes recurrent neural network implementations:
+
+- Recurrent Neural Network (RNN).
+- Long Short-Term Memory (LSTM).
+
+These components provide additional neural-network approaches for text-related tasks.
+
+---
+
+## Information Retrieval Engine
+
+The retrieval component provides document search independently of the classification pipeline.
+
+### Main Components
+
+**1. Text Processing**
+
+- Tokenization.
+- Stop-word removal.
+- Text normalization.
+
+**2. Term-Document Representation**
+
+Documents are represented using TF-IDF weighting.
+
+**3. Inverted Index**
+
+Each term is associated with a sorted posting list containing the IDs of documents in which it appears.
+
+**4. Boolean Retrieval**
+
+Supports:
+
+- AND: Intersection of posting lists.
+- OR: Union of posting lists.
+- NOT: Difference / exclusion.
+- Parenthesized expressions and operator precedence.
+
+**5. Ranked Retrieval**
+
+Retrieved documents can be ranked using:
+
+- Cosine Similarity.
+- Jaccard Similarity.
+
+The retrieval engine separates document matching from similarity-based ranking.
+
+---
+
+## News Recommendation
+
+The recommendation component uses the retrieval engine to identify articles related to a given query or news item.
+
+Its purpose is to help users explore related content rather than perform another independent fake-news classification.
+
+---
+
+## Conversational Assistant
+
+The project includes a lightweight hybrid chatbot.
+
+Its architecture combines:
+
+- Rule-based response handling.
+- Retrieval-based matching.
+- Context-aware interactions.
+- Lightweight task and conversation state management.
+
+The chatbot is not presented as a generative large language model or a guaranteed fact-checking service.
+
+---
+
+## Web Application & API
+
+The application is built using Flask and integrates the backend components into a unified interface.
+
+### Available API Endpoints
+
+| Endpoint | Function |
+|---|---|
+| `/api/health` | Application and model availability status. |
+| `/api/metrics` | Model evaluation metrics. |
+| `/api/sample` | Sample news retrieval. |
+| `/api/predict` | Fake/Real news classification. |
+| `/api/search` | News retrieval and similarity ranking. |
+| `/api/recommendations` | Related-news recommendations. |
+| `/api/chat` | Chatbot interaction. |
+
+### Prediction Workflow
+
+```text
+News Input
+    |
+    v
+Text Preprocessing
+    |
+    v
+Feature Extraction
+    |
+    v
+Trained Classification Model
+    |
+    v
+Prediction & Confidence Information
+    |
+    v
+Web Application Response
+```
+
+---
+
+## Installation & Environment Setup
+
+### Requirements
+
+- Python 3.10 or later, subject to dependency compatibility.
+- pip.
+- The required project dependencies.
+- Trained model artifacts.
+- Dataset files for training and retrieval operations.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Fake-news-detector-or/fake-news-detector-2.git
+
+cd fake-news-detector-2
+```
+
+### 2. Install Dependencies
+
+```bash
+python -m pip install -r python_project/requirements.txt
+```
+
+### 3. Verify Project Files
+
+Ensure that the required model artifacts are available in:
+
+```text
+python_project/models/
+```
+
+For training and data preparation, ensure that the original dataset files are available in:
+
+```text
+data/ISOT/
+```
+
+---
+
+## Running the Application
+
+Start the application from the repository root:
+
+```bash
 python app.py
 ```
 
-Open [http://127.0.0.1:5097](http://127.0.0.1:5097). See [`python_project/README.md`](python_project/README.md) for the model evaluation, limitations, and retraining details.
+Open the local application:
+
+**http://127.0.0.1:5097**
+
+The application loads its available components and exposes the corresponding web functionality.
+
+---
+
+## Model Retraining & Experiments
+
+The project provides a dedicated retraining script:
+
+```bash
+python experiments/retrain_char_svm.py
+```
+
+This script is intended for model development and evaluation, not routine application startup.
+
+It generates model artifacts and evaluation outputs according to its configured paths.
+
+**Important:** Retraining is optional. Existing trained models can be reused without retraining every time the application starts.
+
+Back up existing model artifacts before replacing them with newly trained versions.
+
+---
+
+## Evaluation & Performance
+
+The project supports evaluation using standard classification metrics, including:
+
+- Accuracy.
+- Precision.
+- Recall.
+- F1-score.
+- Macro F1.
+- Confusion Matrix.
+
+Evaluation artifacts are generated by the corresponding training workflow.
+
+Actual performance values should be reported from the saved evaluation results rather than assumed or hardcoded.
+
+---
+
+## Technical Considerations & Limitations
+
+- Classification results are model predictions, not definitive verification of factual accuracy.
+- Dataset quality and representativeness directly affect model performance.
+- Similarity scores indicate textual similarity, not factual correctness.
+- Retrieval and classification are separate system functionalities.
+- Probability calibration does not guarantee that predicted probabilities are perfectly reliable.
+- Performance on the ISOT dataset does not automatically establish generalization to every news source or domain.
+- OCR-based image text extraction is not documented as an integrated feature in this repository version.
+
+---
+
+## Documentation
+
+For additional implementation details, model evaluation, known limitations, and retraining instructions, see:
+
+- [Python Project Documentation](https://github.com/Fake-news-detector-or/fake-news-detector-2/blob/main/python_project/README.md)
+- [Repository Source Code](https://github.com/Fake-news-detector-or/fake-news-detector-2)
+
+---
+
+## Project Objectives
+
+The project demonstrates the integration of several core concepts in Machine Learning and NLP:
+
+1. Binary text classification.
+2. Character-level feature engineering.
+3. Model training and evaluation.
+4. Text preprocessing and representation.
+5. Inverted indexing and Boolean retrieval.
+6. Similarity-based document ranking.
+7. Content recommendation.
+8. Hybrid conversational systems.
+9. Backend and API integration.
+
+The overall objective is to build a modular, extensible news analysis platform that combines classification, retrieval, and intelligent content exploration.
+
+---
+
+**Fake News Detector**
+
+*An Integrated Machine Learning & Natural Language Processing Project.*

@@ -20,8 +20,7 @@
             <nav>
                 <span>ISOT &nbsp; / &nbsp; News Lab</span
                 ><a href="#perf">Test results</a
-                ><a href="#bonus">Research · 2026</a
-                ><a href="/bonus.pdf" target="_blank">شرح البونص PDF ↗</a>
+                >
             </nav>
             <h1>Fake News Detector</h1>
             <p>
@@ -135,50 +134,7 @@
             </summary>
             <div id="perfbody"></div>
         </details>
-        <section class="panel similar-news" id="bonus">
-            <span class="eyebrow"
-                >Research experiment &nbsp; / &nbsp; October 2026</span
-            >
-            <h2>Does writing style improve the hybrid SVM?</h2>
-            <p>
-                <a
-                    href="https://www.jetir.org/papers/JETIR2610090.pdf"
-                    target="_blank"
-                    rel="noopener"
-                    >L. Malarvizhi · JETIR2610090 ↗</a
-                >
-                &nbsp; · &nbsp;
-                <a href="/bonus.pdf" target="_blank">الشرح بالعربي ↗</a>
-            </p>
-            <p class="flow">Same article opening &nbsp; ↓</p>
-            <div class="branches">
-                <div>01 · Paper<br /><b>Word TF-IDF</b><br />1–2 words</div>
-                <div>
-                    02 · Paper<br /><b>Character TF-IDF</b><br />3–5 characters
-                </div>
-                <div class="new">
-                    03 · Our addition<br /><b>Six style features</b><br />Case,
-                    punctuation, digits
-                </div>
-            </div>
-            <p class="flow">
-                ↓ &nbsp; Join features &nbsp; → &nbsp; Linear SVM &nbsp; →
-                &nbsp; Real / Fake
-            </p>
-            <div class="stats">
-                <div class="metric">Two branches<b>98.70%</b>26 errors</div>
-                <div class="metric">Three branches<b>99.45%</b>11 errors</div>
-                <div class="metric">
-                    Accuracy gain<b>+0.75 pp</b>15 fewer errors
-                </div>
-            </div>
-            <p class="note">
-                Local replication on 10,000 ISOT openings (600 characters). Both
-                versions used the same 6,800 training, 1,200 validation and
-                2,000 test articles. The paper reports 99.81% on a different
-                test set. This experiment is separate from the live detector.
-            </p>
-        </section>
+        
         <footer>
             The models learned patterns in ISOT's 2015-2018 news sources and
             topics. They do not check facts, so treat the score as a style

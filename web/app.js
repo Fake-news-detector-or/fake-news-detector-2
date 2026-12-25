@@ -86,15 +86,8 @@ fetch("/api/metrics")
         if (!m) return;
         const cols = [
             ["accuracy", "Accuracy"],
-            ["balanced_accuracy", "Balanced accuracy"],
             ["macro_f1", "Macro F1"],
-            ["precision", "Precision"],
-            ["recall", "Recall"],
-            ["f1", "Fake F1"],
             ["roc_auc", "ROC-AUC"],
-            ["pr_auc", "PR-AUC"],
-            ["brier", "Brier"],
-            ["mcc", "MCC"],
         ];
         let rows = "";
         for (const entry of Object.entries(m.models || {})) {
@@ -314,10 +307,6 @@ $("go").onclick = async () => {
             notes.push(
                 "Very short text. The models were trained on articles of 20+ words, so the score is less reliable.",
             );
-        if (d.unknown_rate > 0.15)
-            notes.push(
-                "Many words are unfamiliar to the model, so the score is less reliable.",
-            );
         if (d.truncated)
             notes.push("Only the first 300 tokens were scored by the LSTM.");
         if (!d.agree)
@@ -379,36 +368,6 @@ $("go").onclick = async () => {
             }
             caseHtml = `<div class="${caseClass}"><b>${caseTitle}</b><br>Character SVM · Fake score<br>Original ${pct(d.case_check.original)} → lowercase ${pct(d.case_check.lower)}</div>`;
         }
-        let attentionHead = "";
-        for (const w of d.phrase.split(" ")) {
-            attentionHead += "<th>" + esc(w) + "</th>";
-        }
-        let attentionRows = "";
-        for (let i = 0; i < d.attention.length; i++) {
-            const row = d.attention[i];
-            let rowMax = 0;
-            for (const w of row) {
-                if (w > rowMax) {
-                    rowMax = w;
-                }
-            }
-            attentionRows += "<tr><td>" + esc(d.translated_words[i]) + "</td>";
-            for (const w of row) {
-                let cellClass = "";
-                if (w === rowMax) {
-                    cellClass = "peak";
-                }
-                attentionRows +=
-                    '<td class="' +
-                    cellClass +
-                    '" style="background:rgba(26,167,137,' +
-                    w * 0.46 +
-                    ')">' +
-                    (100 * w).toFixed(1) +
-                    "%</td>";
-            }
-            attentionRows += "</tr>";
-        }
         let notesHtml = "";
         for (const noteText of notes) {
             notesHtml += `<p class="note">${esc(noteText)}</p>`;
@@ -421,20 +380,8 @@ $("go").onclick = async () => {
       ${referenceHtml}
         <p class="note">Model score for this article. It does not measure factual certainty.</p>
         ${caseHtml}
-        <p class="eyebrow">Encoder → Decoder · four-phrase demo</p>
-      <div>${esc(d.phrase)} · ${esc(d.agreement)}</div>
-      <div lang="ar" dir="rtl"><b>${esc(d.translation)}</b></div>
-      <details class="heat" open><summary>Translation attention</summary>
-        <p class="note">Each row shows how the decoder weighted the English input for one Arabic word. The outline marks the strongest weight in each row. These weights explain translation, not the news verdict.</p>
-        <table><thead><tr><th>Output</th>${attentionHead}</tr></thead>
-        <tbody>${attentionRows}</tbody></table>
-      </details>
-      <details open><summary>Input · ${d.original.length} words</summary>
-      <p class="tokens">${esc(d.original.join(" "))}</p></details>
-      <details open><summary>LSTM input · ${d.cleaned.length} of ${d.tokens} cleaned tokens</summary>
-      <p class="tokens">${esc(d.cleaned.join(" "))}</p></details>
-      ${rows}<details><summary>Which features influenced the scores?</summary>${why}${whyImproved}</details>
-      <dl><dt>Words</dt><dd>${d.words}</dd><dt>Verdict from</dt><dd>${esc(d.primary)}</dd></dl>
+        ${rows}
+      <dl><dt>Verdict from</dt><dd>${esc(d.primary)}</dd></dl>
 
       ${notesHtml}`;
     } catch {

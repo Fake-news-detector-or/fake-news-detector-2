@@ -77,62 +77,6 @@ class Predictor:
             self.names = self.base["vec"].get_feature_names_out()
         self.improved_svm = self.loaded.get(IMPROVED_NAME)
 
-    def _top_words(self, proc, k=6):
-        X = self.base["vec"].transform([proc]).tocsr()
-        contrib = X.data * self.base["lr"].coef_[0][X.indices]
-        word_positions = []
-        for index, feature in enumerate(self.names[X.indices]):
-            if not str(feature).startswith("char__"):
-                word_positions.append(index)
-        if len(word_positions) == 0:
-            return [], []
-        word_positions = np.array(word_positions)
-        order = word_positions[np.argsort(contrib[word_positions])]
-
-        def word(position):
-            feature = str(self.names[X.indices[position]])
-            if feature.startswith("word__"):
-                feature = feature[len("word__"):]
-            return [feature, round(float(contrib[position]), 3)]
-
-        fake_words = []
-        for position in order[::-1][:k]:
-            if contrib[position] > 0:
-                fake_words.append(word(position))
-        real_words = []
-        for position in order[:k]:
-            if contrib[position] < 0:
-                real_words.append(word(position))
-        return fake_words, real_words
-
-
-    def _improved_top_words(self, content, k=6):
-        """Character n-grams that pushed the cased char TF-IDF + SVM toward each class."""
-        bundle = self.improved_svm
-        X = bundle["vec"].transform([content]).tocsr()
-        coef = np.asarray(bundle["svc"].coef_).ravel()
-        names = bundle["vec"].get_feature_names_out()
-        if X.nnz == 0:
-            return [], []
-        columns = X.indices
-        contrib = X.data * coef[columns]
-        order = np.argsort(contrib)
-
-        def shown(position):
-            feature = str(names[columns[position]]).replace(" ", "␣")
-            return [feature, round(float(contrib[position]), 3)]
-
-        fake_ngrams = []
-        for position in order[::-1][:k]:
-            if contrib[position] > 0:
-                fake_ngrams.append(shown(position))
-        real_ngrams = []
-        for position in order[:k]:
-            if contrib[position] < 0:
-                real_ngrams.append(shown(position))
-        return fake_ngrams, real_ngrams
-
-
     def predict(self, title, text):
         content = (clean_light(title) + ". " + clean_light(text)).strip(". ")
         processed = preprocess_heavy(content)
@@ -152,7 +96,6 @@ class Predictor:
             elif name == BASE_NAME:
                 probability = embedding.predict_baseline(bundle, content)
                 threshold = bundle.get("threshold", 0.5)
-                details["top_fake"], details["top_real"] = self._top_words(content)
             elif name == IMPROVED_NAME:
                 probability = embedding.predict_improved(bundle, content)
                 threshold = bundle["threshold"]
@@ -162,9 +105,6 @@ class Predictor:
                     "lower": lower_score,
                     "changed": bool((probability >= threshold) != (lower_score >= threshold))
                 }
-                fake, real = self._improved_top_words(content)
-                details["improved_top_fake"] = fake
-                details["improved_top_real"] = real
             else:
                 probability = embedding.predict_sbert(bundle, content)
                 threshold = bundle["threshold"]

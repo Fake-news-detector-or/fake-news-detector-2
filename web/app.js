@@ -314,10 +314,6 @@ $("go").onclick = async () => {
             notes.push(
                 "Very short text. The models were trained on articles of 20+ words, so the score is less reliable.",
             );
-        if (d.unknown_rate > 0.15)
-            notes.push(
-                "Many words are unfamiliar to the model, so the score is less reliable.",
-            );
         if (d.truncated)
             notes.push("Only the first 300 tokens were scored by the LSTM.");
         if (!d.agree)

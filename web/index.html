@@ -90,7 +90,7 @@
             <h2>Ranked search results</h2>
             <p class="note">
                 Search article openings. Combine terms with AND, OR or NOT,
-                evaluated left to right. Similarity is a text-matching score, not a probability or fact-check.
+                evaluated left to right. Cosine measures vector similarity; Jaccard measures shared unique terms over all unique terms. Longer queries do not automatically get higher scores.
             </p>
             <form class="row" id="search-form">
                 <select

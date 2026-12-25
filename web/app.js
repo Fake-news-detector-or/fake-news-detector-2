@@ -112,10 +112,6 @@ function invalidate() {
     revision++;
     $("result").innerHTML =
         '<span class="eyebrow">Model analysis</span><p>Ready for a new analysis.</p>';
-    const liveComparison = $("live-model-comparison");
-    if (liveComparison) {
-        liveComparison.innerHTML = '<p class="note">Analyze an article to compare the three saved models here.</p>';
-    }
     $("sample-status").textContent = "";
     if (window.ProjectChat) window.ProjectChat.clearAnalysis();
 }
@@ -191,18 +187,6 @@ $("go").onclick = async () => {
         }
         if (version !== revision) return;
         if (window.ProjectChat) window.ProjectChat.setLastAnalysis(d);
-        const liveComparison = $("live-model-comparison");
-        if (liveComparison) {
-            const comparisonRows = Object.entries(d.models).map(([name, model]) => {
-                const label = model.label === "fake" ? "Fake" : "Real";
-                return `<tr><td>${esc(name === "Simple RNN" ? "Simple RNN" : name)}</td><td><b class="${model.label}">${label}</b></td><td>${pct(model.p_fake)}</td></tr>`;
-            }).join("");
-            liveComparison.innerHTML = `
-              <table class="eval-table">
-                <thead><tr><th>Model</th><th>Prediction</th><th>Fake score</th></tr></thead>
-                <tbody>${comparisonRows}</tbody>
-              </table>`;
-        }
         if (d.reference)
             $("sample-status").textContent =
                 "Test article #" + sampleId + " · Label revealed in analysis.";

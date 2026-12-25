@@ -86,137 +86,65 @@ fetch("/api/metrics")
         if (!m) return;
         const cols = [
             ["accuracy", "Accuracy"],
-            ["balanced_accuracy", "Balanced accuracy"],
-            ["macro_f1", "Macro F1"],
             ["precision", "Precision"],
             ["recall", "Recall"],
-            ["f1", "Fake F1"],
-            ["roc_auc", "ROC-AUC"],
-            ["pr_auc", "PR-AUC"],
-            ["brier", "Brier"],
-            ["mcc", "MCC"],
+            ["macro_f1", "Macro F1"],
         ];
-        let rows = "";
-        for (const entry of Object.entries(m.models || {})) {
-            const name = entry[0];
-            const values = entry[1];
-            let cells = "";
-            for (const col of cols) {
-                const key = col[0];
-                let cellText;
-                if (Number.isFinite(values[key])) {
-                    cellText = values[key].toFixed(4);
-                } else {
-                    cellText = "—";
-                }
-                cells += `<td>${cellText}</td>`;
-            }
-            rows += `<tr><td>${esc(name)}</td>${cells}</tr>`;
-        }
-        const current = m.current_model;
-        const currentTest = current && current.test;
-        const currentTrain = current && current.train;
-        const currentValidation = current && current.validation;
-        const split = current && current.dataset && current.dataset.splits;
-        const lower = current && current.lowercase_test;
-        const errors = (score) =>
-            score && score.confusion
-                ? score.confusion.reduce(
-                      (total, row, i) =>
-                          total +
-                          row.reduce(
-                              (sum, value, j) => sum + (i === j ? 0 : value),
-                              0,
-                          ),
-                      0,
-                  )
-                : 0;
-        const testArticles =
-            split && split.test
-                ? split.test.articles
-                : currentTest && currentTest.articles;
-        let groupedRates = "";
-        if (split) {
-            const parts = [];
-            for (const entry of Object.entries(split)) {
-                const name = entry[0];
-                const stats = entry[1];
-                parts.push(
-                    `${esc(name)} ${(stats.fake_ratio * 100).toFixed(1)}% fake`,
+        const metricCells = (values) =>
+            cols.map(([key]) =>
+                Number.isFinite(values && values[key])
+                    ? (values[key] * 100).toFixed(2) + "%"
+                    : "—",
+            );
+        const historicalRows = [];
+        for (const [name, testValues] of Object.entries(m.models || {})) {
+            const extra = (m.extra_models || {})[name] || {};
+            const train = extra.train || null;
+            const validation = extra.validation || extra.val || testValues.validation || null;
+            for (const [splitName, values] of [
+                ["Train", train],
+                ["Validation", validation],
+                ["Test", testValues],
+            ]) {
+                historicalRows.push(
+                    "<tr><td>" + esc(name) + "</td><td>" + splitName + "</td>" +
+                    metricCells(values).map((value) => "<td>" + value + "</td>").join("") +
+                    "</tr>",
                 );
             }
-            groupedRates = parts.join(" · ");
         }
-        let currentMetricsRow = "";
-        if (currentTest) {
-            let headerCells = "";
-            for (const c of cols) {
-                headerCells += `<th>${c[1]}</th>`;
-            }
-            let valueCells = "";
-            for (const col of cols) {
-                const key = col[0];
-                let cellText;
-                if (Number.isFinite(currentTest[key])) {
-                    cellText = currentTest[key].toFixed(4);
-                } else {
-                    cellText = "—";
-                }
-                valueCells += `<td>${cellText}</td>`;
-            }
-            currentMetricsRow = `<table><tr><th>Model</th>${headerCells}</tr><tr><td>${esc(current.model)}</td>${valueCells}</tr></table>`;
+        const historicalTable = `
+            <h3>Model comparison · accuracy, precision, recall and macro F1</h3>
+            <p class="note">Train, validation and test results are shown separately. A dash means that split metric was not saved for that model. These historical models use the original split, not the subject-held-out stress test.</p>
+            <div class="table-scroll"><table>
+                <thead><tr><th>Model</th><th>Split</th>${cols.map((c) => "<th>" + c[1] + "</th>").join("")}</tr></thead>
+                <tbody>${historicalRows.join("")}</tbody>
+            </table></div>`;
+        const current = m.current_model;
+        const currentSplits = current
+            ? [
+                  ["Train", current.train],
+                  ["Validation", current.validation],
+                  ["Test", current.test],
+              ]
+            : [];
+        let currentRows = "";
+        for (const [splitName, values] of currentSplits) {
+            currentRows += "<tr><td>" + splitName + "</td>" +
+                metricCells(values).map((value) => "<td>" + value + "</td>").join("") +
+                "</tr>";
         }
-        let lowercaseText = "—";
-        let lowercaseErrorsText = "not available";
-        if (lower) {
-            lowercaseText = (lower.accuracy * 100).toFixed(2) + "%";
-            lowercaseErrorsText = errors(lower) + " errors";
-        }
-        let currentSummary;
-        if (currentTest) {
-            currentSummary = `<h3>Current live model · subject-held-out stress test</h3>
-      <div class="stats">
-        <div class="metric">Final test articles<b>${testArticles}</b>${split.test.fake} fake · ${testArticles - split.test.fake} real</div>
-        <div class="metric">Test accuracy<b>${(currentTest.accuracy * 100).toFixed(2)}%</b>${errors(currentTest)} errors · Macro F1 ${(currentTest.macro_f1 * 100).toFixed(2)}%</div>
-        <div class="metric">Lowercase stress test<b>${lowercaseText}</b>${lowercaseErrorsText}</div>
-      </div>
-      ${currentMetricsRow}
-      <p class="note">Train Macro F1 ${currentTrain.macro_f1.toFixed(4)} · validation ${currentValidation.macro_f1.toFixed(4)} · test ${currentTest.macro_f1.toFixed(4)}. C was selected on validation; the final test was not used for tuning. Fake-label share by split: ${groupedRates}. Lowercase is a stress test, not a second model.</p>`;
-        } else {
-            currentSummary = `<p class="note">The subject-held-out model has not been trained yet. Run <code>python experiments\\retrain_char_svm.py</code>.</p>`;
-        }
-        let fitRows = "";
-        for (const entry of Object.entries(m.extra_models || {})) {
-            const name = entry[0];
-            const v = entry[1];
-            if (!Number.isFinite(v.train && v.train.macro_f1)) {
-                continue;
-            }
-            if (!Number.isFinite(v.validation && v.validation.macro_f1)) {
-                continue;
-            }
-            if (!m.models[name]) {
-                continue;
-            }
-            fitRows += `<tr><td>${esc(name)}</td><td>${v.train.macro_f1.toFixed(4)}</td><td>${v.validation.macro_f1.toFixed(4)}</td><td>${m.models[name].macro_f1.toFixed(4)}</td><td>${(v.train.macro_f1 - m.models[name].macro_f1).toFixed(4)}</td></tr>`;
-        }
-        let fitTable = "";
-        if (fitRows) {
-            fitTable = `<h3>Generalization · Macro F1</h3>
-    <table><tr><th>Model</th><th>Train*</th><th>Validation</th><th>Test</th><th>Train − test</th></tr>${fitRows}</table>
-    <p class="note">*Train scores are in-sample diagnostics, not generalization estimates. Validation is used for model selection and thresholding.</p>`;
-        }
-        $("perfbody").innerHTML = `
-    ${currentSummary}
-    <h3>Historical multi-model comparison · original split</h3>
-    <p class="note">These older model scores use the previous split and are not comparable to the subject-held-out test. The live primary prediction now comes from the subject-held-out SVM.</p>
-    <table><tr><th>Model</th>${cols.map((c) => `<th>${c[1]}</th>`).join("")}</tr>${rows}</table>
-    ${fitTable}
-    <p class="note">ISOT labels are dataset categories, not independent fact-checks. The stress test holds out the Fake.csv “News” and True.csv “worldnews” subjects and prevents title overlap. Subjects are not publisher identities, so this still does not prove real-world accuracy or generalization to unseen publishers.</p>`;
-        if (currentTest) {
-            $("current-test-summary").textContent =
-                `Subject-held-out stress test: ${testArticles} articles, ${(currentTest.accuracy * 100).toFixed(2)}% accuracy, ${errors(currentTest)} errors. This is a dataset result, not a fact check.`;
-        }
+        const currentSummary = current
+            ? `
+                <h3>Live model · subject-held-out evaluation</h3>
+                <p class="note">${esc(current.model)} · ${current.test.articles} held-out test articles. The model selection and threshold were finalized without using the final test split.</p>
+                <div class="table-scroll"><table>
+                    <thead><tr><th>Split</th>${cols.map((c) => "<th>" + c[1] + "</th>").join("")}</tr></thead>
+                    <tbody>${currentRows}</tbody>
+                </table></div>`
+            : "<p class='note'>Subject-held-out model metrics are not available.</p>";
+        $("perfbody").innerHTML = currentSummary + historicalTable +
+            '<p class="note">ISOT labels are dataset categories, not independent fact-checks. Subject-held-out evaluation is a stress test inside this dataset; it does not prove generalization to unseen publishers or real-world truth.</p>';
         $("perf").hidden = false;
     });
 
@@ -410,7 +338,8 @@ $("search-form").onsubmit = async (event) => {
             "/api/search?method=" +
                 $("ranking").value +
                 "&q=" +
-                encodeURIComponent($("query").value),
+                encodeURIComponent($("query").value) +
+                "&limit=" + encodeURIComponent($("result-limit").value),
         );
         const items = await response.json();
         let resultsHtml = "";

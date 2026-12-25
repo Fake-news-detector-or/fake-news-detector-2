@@ -1,6 +1,7 @@
 import numpy as np
-from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.metrics.pairwise import cosine_similarity as sklearn_cosine_similarity
 from .preprocessing import search_text
+from .ranked_list import tokenization, cosine_similarity as dict_cosine_similarity
 
 class NewsRecommender:
     def __init__(self, index):
@@ -45,7 +46,7 @@ class NewsRecommender:
         selected = []
         for i in favorites:
             selected.append(articles.index(i))
-        similarity = cosine_similarity(ratings.T[selected], ratings.T)
+        similarity = sklearn_cosine_similarity(ratings.T[selected], ratings.T)
         scores[articles] = similarity.mean(axis=0)
         scores[favorites] = 0
         return scores
@@ -53,14 +54,28 @@ class NewsRecommender:
     def recommend(self, title, text, favorites, session):
         content = (title + " " + text).strip()
         summary = search_text(content[:600])
-        vector = self.index.vectorizer.transform([summary])
-        scores = cosine_similarity(vector, self.index.matrix)[0]
+        query_words = tokenization(summary)
+        score_map = self.index.cosine_scores(query_words, self.index.all_documents)
+        scores = np.array(
+            [score_map.get(document_id, 0.0) for document_id in self.index.all_documents],
+            dtype=float,
+        )
         method = self.method
         collaborative = self.collaborative_scores(session, favorites)
         if favorites:
-            liked = self.index.matrix[favorites]
-            similarities = cosine_similarity(liked, self.index.matrix)
-            scores = 0.6 * scores + 0.4 * similarities.mean(axis=0)
+            similarities = np.zeros(self.document_count, dtype=float)
+            for favorite_id in favorites:
+                favorite_vector = self.index.matrix[favorite_id]
+                similarities += np.fromiter(
+                    (
+                        dict_cosine_similarity(favorite_vector, document_vector)
+                        for document_vector in self.index.matrix
+                    ),
+                    dtype=float,
+                    count=self.document_count,
+                )
+            similarities /= len(favorites)
+            scores = 0.6 * scores + 0.4 * similarities
             scores[favorites] = 0
             method = "60% current article + 40% saved articles"
 

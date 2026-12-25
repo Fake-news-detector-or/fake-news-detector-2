@@ -86,15 +86,8 @@ fetch("/api/metrics")
         if (!m) return;
         const cols = [
             ["accuracy", "Accuracy"],
-            ["balanced_accuracy", "Balanced accuracy"],
             ["macro_f1", "Macro F1"],
-            ["precision", "Precision"],
-            ["recall", "Recall"],
-            ["f1", "Fake F1"],
             ["roc_auc", "ROC-AUC"],
-            ["pr_auc", "PR-AUC"],
-            ["brier", "Brier"],
-            ["mcc", "MCC"],
         ];
         let rows = "";
         for (const entry of Object.entries(m.models || {})) {

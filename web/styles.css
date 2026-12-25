@@ -1388,3 +1388,66 @@ button {
     .eval-stats { grid-template-columns: 1fr; }
     .eval-table { font-size: .86rem; }
 }
+
+
+/* ===== Final typography pass: comfortable reading size ===== */
+body {
+    font-size: 18px;
+    line-height: 1.7;
+}
+header p,
+.note,
+.field-hint,
+.notice,
+.demo,
+#sample-status,
+#count,
+.search-summary span,
+.eval-subtitle,
+.eval-footnote {
+    font-size: 1rem;
+    line-height: 1.65;
+}
+label,
+input,
+textarea,
+select,
+button,
+.mrow,
+.legend,
+dl,
+table,
+.recommendation,
+.recommendation-meta {
+    font-size: 1.05rem;
+}
+input, textarea, select {
+    padding: 12px 14px;
+}
+textarea {
+    line-height: 1.65;
+}
+button {
+    padding: 12px 20px;
+}
+h2 {
+    font-size: clamp(1.35rem, 2.3vw, 1.7rem);
+}
+h3 {
+    font-size: 1.2rem;
+}
+.field-hint {
+    color: var(--mute);
+    margin: -4px 0 12px;
+}
+.recommendation > b {
+    font-size: 1.08rem;
+}
+@media (max-width: 650px) {
+    body { font-size: 17px; }
+    label, input, textarea, select, button,
+    .mrow, .legend, dl, table,
+    .recommendation, .recommendation-meta {
+        font-size: 1rem;
+    }
+}

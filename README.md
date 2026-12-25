@@ -70,35 +70,46 @@ The project follows a modular architecture with clearly separated responsibiliti
 
 ## Repository Structure
 
+The repository follows the requested seven-person presentation layout. Notebook filenames are intentionally kept **without numeric prefixes** so they match the team handout exactly.
+
 ```text
 FakeNews/
 │
+├── .vscode/
 ├── data/
 │   └── ISOT/
 │       ├── Fake.csv
 │       ├── True.csv
 │       └── README.md
 │
-├── experiments/
-│   └── retrain_char_svm.py
-│
 ├── python_project/
 │   ├── models/
-│   ├── chatbot.py
-│   ├── embedding.py
-│   ├── lstm.py
+│   ├── notebooks/
+│   │   ├── preprocessing.ipynb
+│   │   ├── embedding.ipynb
+│   │   ├── rnn.ipynb
+│   │   ├── lstm.ipynb
+│   │   ├── chatbot.ipynb
+│   │   ├── recommendation.ipynb
+│   │   └── ranked_list.ipynb
+│   │
 │   ├── preprocessing.py
-│   ├── ranked_list.py
-│   ├── recommendation.py
+│   ├── embedding.py
 │   ├── rnn.py
-│   ├── requirements.txt
-│   └── README.md
+│   ├── lstm.py
+│   ├── chatbot.py
+│   ├── recommendation.py
+│   └── ranked_list.py
 │
 ├── web/
-│
 ├── app.py
-└── README.md
+├── README.md
+└── Architecture_Images/
+    ├── FakeNews_Class_Diagram.png
+    └── README.md
 ```
+
+`python_project/requirements.txt` is also retained for installing the Python dependencies. Existing trained model files remain inside `python_project/models/`.
 
 ### Directory Responsibilities
 

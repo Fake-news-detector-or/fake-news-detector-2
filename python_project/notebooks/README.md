@@ -1,24 +1,27 @@
-# Seven numbered presentation notebooks
+# Team Presentation Notebooks
 
-These are the seven notebooks to use for the project walkthrough. They are numbered in presentation order.
+These are the **seven notebooks** used by the seven team members. Their filenames intentionally match the requested structure exactly (no numeric prefixes).
 
-| # | Notebook | Topic |
+| Team member | Notebook | Topic |
 |---|---|---|
-| 01 | [01_preprocessing.ipynb](01_preprocessing.ipynb) | Preprocessing |
-| 02 | [02_embedding.ipynb](02_embedding.ipynb) | Embedding |
-| 03 | [03_rnn.ipynb](03_rnn.ipynb) | RNN |
-| 04 | [04_lstm.ipynb](04_lstm.ipynb) | LSTM |
-| 05 | [05_chatbot.ipynb](05_chatbot.ipynb) | Chatbot |
-| 06 | [06_recommendation.ipynb](06_recommendation.ipynb) | Recommendation |
-| 07 | [07_ranked_list.ipynb](07_ranked_list.ipynb) | Ranked List |
+| 1 | [preprocessing.ipynb](preprocessing.ipynb) | Preprocessing |
+| 2 | [embedding.ipynb](embedding.ipynb) | Embedding |
+| 3 | [rnn.ipynb](rnn.ipynb) | RNN / BiRNN |
+| 4 | [lstm.ipynb](lstm.ipynb) | LSTM |
+| 5 | [chatbot.ipynb](chatbot.ipynb) | Chatbot |
+| 6 | [recommendation.ipynb](recommendation.ipynb) | Recommendation System |
+| 7 | [ranked_list.ipynb](ranked_list.ipynb) | Ranked List |
 
-## Runtime Python modules
+Each notebook is a walkthrough of the corresponding runtime module in `python_project/`. The Embedding notebook is retained as the dedicated second team member's section.
 
-The application imports runtime code from the `python_project/` package:
+## Matching Python modules
 
-- `python_project/preprocessing.py` — preprocessing functions used by the application.
-- `python_project/embedding.py` — embedding/model loading and prediction helpers used by the application.
+- `preprocessing.py`
+- `embedding.py`
+- `rnn.py`
+- `lstm.py`
+- `chatbot.py`
+- `recommendation.py`
+- `ranked_list.py`
 
-The numbered notebooks are for walkthrough and explanation. The Flask app runs the Python modules and loads existing saved model files from `python_project/models/`.
-
-**Important:** Do not run notebook cells that train or save models as part of the normal application startup. No model training is required to launch the website.
+The Flask application loads the saved artifacts from `python_project/models/`. Do not retrain or overwrite model weights just to run the website.

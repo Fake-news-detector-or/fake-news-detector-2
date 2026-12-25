@@ -211,12 +211,7 @@ The selected configuration is determined using validation performance rather tha
 
 ### Neural Network Components
 
-The repository also includes recurrent neural network implementations:
-
-- Recurrent Neural Network (RNN).
-- Long Short-Term Memory (LSTM).
-
-These components provide additional neural-network approaches for text-related tasks.
+The repository retains an RNN notebook and implementation for the team's separate presentation section. The live web detector currently loads LSTM and the research-extended Character TF-IDF + Linear SVM; RNN is not part of the live prediction architecture. The LSTM provides the active recurrent neural-network comparison.
 
 ---
 
@@ -465,7 +460,7 @@ The project is divided into seven presentation responsibilities. Each member own
 |---|---|---|---|
 | Member 1 | Text preprocessing | `preprocessing.ipynb` | `preprocessing.py` |
 | Member 2 | Embedding & Research Model (primary model) | `embedding.ipynb` | `embedding.py` |
-| Member 3 | Simple RNN | `rnn.ipynb` | `rnn.py` |
+| Member 3 | RNN presentation component (separate from live app) | `rnn.ipynb` | `rnn.py` |
 | Member 4 | LSTM | `lstm.ipynb` | `lstm.py` |
 | Member 5 | Chatbot | `chatbot.ipynb` | `chatbot.py` |
 | Member 6 | Recommendation System | `recommendation.ipynb` | `recommendation.py` |
@@ -478,7 +473,7 @@ The project is divided into seven presentation responsibilities. Each member own
 | Text cleaning, tokenization, stop-word handling, stemming and lemmatization | `preprocessing.ipynb` |
 | TF-IDF and Character N-grams | `embedding.ipynb` |
 | Linear SVM and Research Paper Extension | `embedding.ipynb` |
-| Simple RNN, embedding layer, hidden states and sequence classification | `rnn.ipynb` |
+| RNN presentation component, embedding layer, hidden states and sequence classification | `rnn.ipynb` |
 | LSTM gates and cell state | `lstm.ipynb` |
 | FAQ, rule-based responses and retrieval chatbot | `chatbot.ipynb` |
 | Content-Based and Collaborative Filtering | `recommendation.ipynb` |
@@ -527,10 +522,10 @@ FakeNews/
 
 ### Model selection and implementation note
 
-The selected sequence-model lineup for the presentation is **Simple RNN + LSTM**, alongside the primary **Character TF-IDF + Linear SVM** research model.
+The live application architecture uses **LSTM + Character TF-IDF + Linear SVM**. The RNN notebook is retained as a separate presentation component and is not loaded by the live app.
 
 The research comparison belongs inside `embedding.ipynb`: compare the paper-based SVM approach with the project's extended SVM. Do not present the RNN or LSTM as the research-paper extension.
 
-**Implementation status to verify before the final demo:** the current `rnn.py` implementation and its saved checkpoint must use a unidirectional Simple RNN (`bidirectional=False` / `torch.nn.RNN`) before the live component is described as Simple RNN. A BiRNN checkpoint cannot simply be relabeled; the model architecture and matching weights must be updated together. The notebook and runtime code must agree.
+The `rnn.py` file and `rnn.ipynb` remain available for the separate RNN presentation section. They are not loaded by the live app, so the UI does not show BiRNN as an active classifier.
 
 All seven notebooks are the presentation and code-explanation locations for their respective components. The web application uses the Python modules and saved model artifacts; running a notebook is not required to start the website.

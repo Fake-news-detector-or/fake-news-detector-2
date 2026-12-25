@@ -20,7 +20,7 @@ python -m pip install -r python_project\requirements.txt
 |---|---|
 | `preprocessing.ipynb` | Preprocessing |
 | `embedding.ipynb` | TF-IDF, Logistic Regression, SBERT + SVM, Character TF-IDF + SVM |
-| `rnn.ipynb` | BiRNN |
+| `rnn.ipynb` | RNN presentation component (not loaded by the live app) |
 | `lstm.ipynb` | LSTM |
 | `chatbot.ipynb` | Hybrid FAQ chatbot |
 | `recommendation.ipynb` | Content-based and collaborative recommendations |
@@ -70,7 +70,7 @@ L. Malarvizhi, *A Leakage-Controlled Hybrid Word-Character TF-IDF Framework for 
 - **TF-IDF + Logistic Regression:** `notebooks/embedding.ipynb`.
 - **SBERT + SVM:** `notebooks/embedding.ipynb`.
 - **Character TF-IDF + SVM:** `notebooks/embedding.ipynb`; the current subject-held-out training/evaluation procedure is in `experiments/retrain_char_svm.py`.
-- **BiRNN:** `notebooks/rnn.ipynb`.
+- **RNN presentation component:** `notebooks/rnn.ipynb` (separate from the live prediction pipeline).
 - **LSTM:** `notebooks/lstm.ipynb`.
 - **Text preprocessing:** `notebooks/preprocessing.ipynb`.
 - **Chatbot:** `notebooks/chatbot.ipynb`.
@@ -86,7 +86,7 @@ The seven notebook filenames above are the actual files under `python_project/no
 |---|---|---|---|
 | Member 1 | Preprocessing | `preprocessing.ipynb` | `preprocessing.py` |
 | Member 2 | Embedding & Research Model (Primary) | `embedding.ipynb` | `embedding.py` |
-| Member 3 | Simple RNN | `rnn.ipynb` | `rnn.py` |
+| Member 3 | RNN presentation component (separate from live app) | `rnn.ipynb` | `rnn.py` |
 | Member 4 | LSTM | `lstm.ipynb` | `lstm.py` |
 | Member 5 | Chatbot | `chatbot.ipynb` | `chatbot.py` |
 | Member 6 | Recommendation System | `recommendation.ipynb` | `recommendation.py` |
@@ -98,7 +98,7 @@ The seven notebook filenames above are the actual files under `python_project/no
 |---|---|
 | Text cleaning, tokenization, stopwords, stemming, lemmatization | `preprocessing.ipynb` |
 | TF-IDF, Character N-grams, Linear SVM, Research Paper Extension | `embedding.ipynb` |
-| Simple RNN, Embedding Layer, Hidden States, Sequence Classification | `rnn.ipynb` |
+| RNN presentation component, Embedding Layer, Hidden States, Sequence Classification | `rnn.ipynb` |
 | LSTM gates and Cell State | `lstm.ipynb` |
 | FAQ, Rule-based Responses, Retrieval Chatbot | `chatbot.ipynb` |
 | Content-Based and Collaborative Filtering | `recommendation.ipynb` |
@@ -117,9 +117,9 @@ The seven notebook filenames above are the actual files under `python_project/no
 
 ## اختيار الموديلات للمناقشة
 
-الموديلات المختارة للعرض هي **Simple RNN** و**LSTM**، بالإضافة إلى الموديل الأساسي **Character TF-IDF + Linear SVM**. المقارنة البحثية الأساسية تكون بين تطبيق الـSVM المبني على الورقة البحثية والنسخة المطوّرة في المشروع، وتُشرح بالكامل في `embedding.ipynb`.
+التطبيق المباشر يستخدم **LSTM** والموديل الأساسي **Character TF-IDF + Linear SVM**. قسم RNN موجود في Notebook منفصل للشرح والعرض، وليس جزءًا من موديلات التنبؤ الحية. المقارنة البحثية الأساسية تكون بين تطبيق الـSVM المبني على الورقة البحثية والنسخة المطوّرة في المشروع، وتُشرح بالكامل في `embedding.ipynb`.
 
-**تنبيه تنفيذي:** ملف `rnn.py` والـcheckpoint الحالي يجب أن يكونا مبنيين على Simple RNN أحادي الاتجاه قبل تقديمه على أنه Simple RNN. لا يكفي تغيير الاسم من BiRNN؛ يجب تحديث المعمارية والأوزان المتوافقة معها معاً. إلى أن يتم ذلك، لا تعتبر هذه النقطة مؤكدة في نسخة التشغيل.
+ملف `rnn.py` وNotebook الخاص به محفوظان كجزء عرض مستقل. التطبيق المباشر لا يقوم بتحميل RNN، ولذلك لن يظهر BiRNN ضمن حالة الموديلات أو نتائج التحليل.
 
 ## هيكل العرض النهائي
 

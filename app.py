@@ -83,6 +83,7 @@ class Predictor:
         if len(tokens) < 5:
             raise ValueError("Please paste a few English sentences.")
 
+        details = {}
         results = {}
         for name, bundle in self.loaded.items():
             threshold = 0.5
@@ -124,6 +125,7 @@ class Predictor:
         labels = {row["label"] for row in results.values()}
         return dict(
             agreement=len(labels) == 1,
+            agree=len(labels) == 1,
             **details,
             models=results,
             primary=primary,

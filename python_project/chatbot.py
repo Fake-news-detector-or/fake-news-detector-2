@@ -65,8 +65,10 @@ FAQ: List[Tuple[List[str], str]] = [
     (
         ["which models are available", "what models do you use", "ايه الموديلات",
          "ما هي النماذج المستخدمة"],
-        "The project may include TF-IDF + Logistic Regression, BiRNN, LSTM, SBERT + SVM, "
-        "and Character TF-IDF + SVM, depending on which models are loaded by the application."
+        "The active application uses two classifiers: the primary Character TF-IDF + SVM, "
+        "which extends the paper-style word/character approach with six writing-style features, "
+        "and one secondary LSTM sequence classifier. The research comparison is between the "
+        "paper-style SVM and our extended SVM, not between the SVM and LSTM."
     ),
     (
         ["does it work on arabic news", "does it support arabic", "هل يكشف الاخبار العربية",
@@ -110,11 +112,6 @@ FAQ: List[Tuple[List[str], str]] = [
         ["what is lstm", "what is long short term memory", "ما هو lstm"],
         "LSTM is a recurrent neural network architecture with gates and a cell state designed "
         "to preserve useful information across longer sequences."
-    ),
-    (
-        ["what is birnn", "what is bidirectional rnn", "ما هو birnn"],
-        "A Bidirectional RNN processes a sequence in both forward and backward directions, "
-        "so each representation can use left and right context."
     ),
     (
         ["what is an embedding", "what are embeddings", "ما هو embedding", "يعني ايه embeddings"],

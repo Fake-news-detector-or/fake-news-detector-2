@@ -11,13 +11,14 @@ BACKEND = ROOT / "python_project"
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 
-from python_project import embedding, lstm
+from python_project import embedding, lstm, rnn
 from python_project.preprocessing import clean_light, preprocess_heavy
 from python_project.ranked_list import NewsIndex
 from python_project.recommendation import NewsRecommender
 from python_project.chatbot import ProjectChatbot, MAX_MESSAGE_CHARS
 
 LSTM_NAME = "LSTM"
+RNN_NAME = "Bidirectional Simple RNN"
 IMPROVED_NAME = "Char TF-IDF (cased) + SVM"
 
 
@@ -56,9 +57,9 @@ class Predictor:
         )
         self.loaded = {}
         self.errors = []
-        # The live detector uses LSTM and the primary research-extended SVM.
-        # The RNN notebook remains a separate presentation component, not a live classifier.
+        # Load the saved Bidirectional Simple RNN checkpoint as the third live predictor.
         loaders = {
+            RNN_NAME: rnn.load,
             LSTM_NAME: lstm.load,
             IMPROVED_NAME: load_improved_svm,
         }
@@ -81,7 +82,9 @@ class Predictor:
         results = {}
         for name, bundle in self.loaded.items():
             threshold = 0.5
-            if name == LSTM_NAME:
+            if name == RNN_NAME:
+                probability = rnn.predict(bundle, processed)
+            elif name == LSTM_NAME:
                 probability, threshold, unknown = lstm.analyze(bundle, processed)
             elif name == IMPROVED_NAME:
                 probability = embedding.predict_improved(bundle, content)
@@ -148,6 +151,7 @@ def create_app(model_dir):
     @app.get("/api/health")
     def health():
         return jsonify(model_loaded=bool(pred.loaded), lstm=LSTM_NAME in pred.loaded,
+                       birnn=RNN_NAME in pred.loaded,
                        improved_svm=IMPROVED_NAME in pred.loaded,
                        demo=bool(pred.metrics and pred.metrics.get("demo")), errors=pred.errors,
                        chatbot=True,

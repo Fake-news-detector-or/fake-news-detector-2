@@ -1125,3 +1125,82 @@ main {
         font-size: 11px;
     }
 }
+
+
+/* Presentation polish: restrained, responsive visual hierarchy. */
+:root {
+  color-scheme: light;
+  --page: #f4f7fb;
+  --surface: #ffffff;
+  --ink: #152238;
+  --muted: #66758b;
+  --line: #e3eaf3;
+  --brand: #2457a7;
+  --brand-dark: #183f80;
+  --shadow-soft: 0 14px 40px rgba(25, 48, 82, .08);
+}
+body {
+  background: var(--page);
+  color: var(--ink);
+  line-height: 1.65;
+}
+header {
+  background: radial-gradient(circle at 85% 12%, rgba(103, 160, 255, .24), transparent 28%),
+              linear-gradient(135deg, #10284d 0%, #1d477f 55%, #2865a7 100%);
+  color: #fff;
+  padding: clamp(2.5rem, 6vw, 5rem) max(1.2rem, calc((100vw - 1120px) / 2));
+  border-radius: 0 0 30px 30px;
+}
+header h1 { letter-spacing: -.035em; line-height: 1.08; }
+header p { color: rgba(255,255,255,.82); max-width: 720px; }
+header nav { max-width: 1120px; margin: 0 auto 2.2rem; }
+main, body > .panel, .similar-news {
+  max-width: 1120px;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-soft);
+  padding: clamp(1.1rem, 2.5vw, 1.8rem);
+}
+input, textarea, select {
+  border: 1px solid #d6e0ed;
+  border-radius: 12px;
+  background: #fbfdff;
+  color: var(--ink);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: #6b98dc;
+  box-shadow: 0 0 0 4px rgba(36,87,167,.12);
+}
+button {
+  border-radius: 12px;
+  font-weight: 650;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+button:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(28, 66, 124, .14);
+}
+button:not(.ghost) {
+  background: var(--brand);
+}
+button:not(.ghost):hover { background: var(--brand-dark); }
+.chip { border-radius: 999px; }
+.metric, .recommendation, .notice {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfdff;
+}
+.recommendation { padding: 1rem; margin: .8rem 0; }
+.note, .eyebrow { color: var(--muted); }
+a { color: var(--brand); }
+a:hover { color: var(--brand-dark); }
+@media (max-width: 700px) {
+  header { border-radius: 0 0 22px 22px; }
+  header nav { gap: .7rem; flex-wrap: wrap; }
+  .panel { border-radius: 16px; }
+}

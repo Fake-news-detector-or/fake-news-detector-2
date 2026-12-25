@@ -37,8 +37,9 @@
         </header>
         <main>
             <section class="panel">
-                <label for="title">Headline</label>
-                <input id="title" autocomplete="off" placeholder="Optional" />
+                <label for="title">Lead headline</label>
+                <input id="title" autocomplete="off" placeholder="Enter the lead headline (optional)" />
+                <p class="field-hint">The lead headline and article text are analyzed together.</p>
                 <label for="text">Article text</label>
                 <textarea
                     id="text"
@@ -89,7 +90,7 @@
             <h2>Ranked search results</h2>
             <p class="note">
                 Search article openings. Combine terms with AND, OR or NOT,
-                evaluated left to right.
+                evaluated left to right. Similarity is a text-matching score, not a probability or fact-check.
             </p>
             <form class="row" id="search-form">
                 <select
@@ -145,7 +146,7 @@
 
         <section class="panel similar-news" id="bonus">
             <span class="eyebrow">Research experiment / October 2026</span>
-            <h2>Does adding writing-style features improve the hybrid SVM?</h2>
+            <h2>Feature engineering contribution: adding writing-style signals to the hybrid SVM</h2>
             <p>
                 <a href="https://www.jetir.org/papers/JETIR2610090.pdf" target="_blank" rel="noopener">
                     Original research paper · L. Malarvizhi · JETIR2610090 ↗
@@ -157,7 +158,7 @@
             <div class="branches">
                 <div>01 · Research paper<br /><b>Word TF-IDF</b><br />1–2 word n-grams</div>
                 <div>02 · Research paper<br /><b>Character TF-IDF</b><br />3–5 character n-grams</div>
-                <div class="new">03 · Our contribution<br /><b>Six writing-style features</b><br />Capitalization, punctuation and digits</div>
+                <div class="new">03 · Added feature engineering<br /><b>Six writing-style features</b><br />Capitalization, punctuation and digits</div>
             </div>
             <p class="flow">Concatenate features → Linear SVM → Real / Fake</p>
             <div class="stats">

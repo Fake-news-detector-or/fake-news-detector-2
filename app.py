@@ -57,7 +57,6 @@ class Predictor:
             else None
         )
         self.loaded = {}
-        self.translator = rnn.load_translator(folder)
         self.errors = []
         loaders = {
             BASE_NAME: embedding.load_baseline,
@@ -125,23 +124,14 @@ class Predictor:
             else max(results, key=validation_score)
         )
         labels = {row["label"] for row in results.values()}
-        phrase = "likely " + results[primary]["label"] + " news"
-        agreement = "models agree" if len(labels) == 1 else "models disagree"
-        translation, weights = self.translator.translate(phrase)
-        agreement_ar, _ = self.translator.translate(agreement)
         return dict(
-            attention=weights,
-            translated_words=translation.split(),
-            phrase=phrase,
-            translation=translation + " · " + agreement_ar,
-            agreement=agreement,
+            agreement=len(labels) == 1,
             **details,
             models=results,
             primary=primary,
             label=results[primary]["label"],
             p_fake=results[primary]["p_fake"],
             p_real=1 - results[primary]["p_fake"],
-            agree=len(labels) == 1,
             words=len(content.split()),
             original=(title + " " + text).strip().split(),
             cleaned=tokens[:300],

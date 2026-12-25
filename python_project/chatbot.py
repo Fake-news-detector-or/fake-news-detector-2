@@ -108,6 +108,11 @@ FAQ: List[Tuple[List[str], str]] = [
         "allowing token order to influence the prediction."
     ),
     (
+        ["what is birnn", "what is bidirectional rnn", "ما هو birnn", "اشرح bidirectional rnn"],
+        "BiRNN reads the article sequence in both forward and backward directions. "
+        "This lets each token representation use context from both sides before classification."
+    ),
+    (
         ["what is lstm", "what is long short term memory", "ما هو lstm"],
         "LSTM is a recurrent neural network architecture with gates and a cell state designed "
         "to preserve useful information across longer sequences."

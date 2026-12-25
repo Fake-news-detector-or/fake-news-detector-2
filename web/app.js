@@ -109,7 +109,7 @@ fetch("/api/metrics")
         const comparisonHtml = rows.length
             ? `
               <div class="eval-compare">
-                <h3>Quick comparison · saved evaluation results</h3>
+                <h3>Quick comparison · original test split</h3>
                 <table class="eval-table">
                   <thead><tr><th>Model</th><th>Accuracy</th><th>Macro F1</th></tr></thead>
                   <tbody>${comparisonRows}</tbody>
@@ -120,7 +120,7 @@ fetch("/api/metrics")
             : "";
 
         $("perfbody").innerHTML = primaryHtml + comparisonHtml +
-            `<p class="eval-footnote">The active prediction pipeline uses LSTM and the research-extended Character TF-IDF + SVM. The RNN notebook remains a separate presentation component. ISOT labels are dataset labels, not independent fact-checks.</p>`;
+            `<p class="eval-footnote">Active prediction models: LSTM and the research-extended Character TF-IDF + SVM. The RNN notebook is a separate presentation component and is not part of the live prediction pipeline. ISOT labels are dataset labels, not independent fact-checks.</p>`;
         $("perf").hidden = false;
     });
 

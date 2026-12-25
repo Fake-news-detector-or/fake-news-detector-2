@@ -444,3 +444,20 @@ The overall objective is to build a modular, extensible news analysis platform t
 **Fake News Detector**
 
 *An Integrated Machine Learning & Natural Language Processing Project.*
+
+
+## Presentation notebooks
+
+Seven presentation-only notebooks are available under `python_project/notebooks/`:
+
+1. `01_preprocessing.ipynb`
+2. `02_embedding.ipynb`
+3. `03_rnn.ipynb`
+4. `04_lstm.ipynb`
+5. `05_chatbot.ipynb`
+6. `06_recommendation.ipynb`
+7. `07_ranked_list.ipynb`
+
+The runtime preprocessing and embedding implementations are now available as ordinary Python modules
+(`python_project/preprocessing.py` and `python_project/embedding.py`). The original notebooks
+at their existing paths are preserved. The presentation notebooks do not train or overwrite models.

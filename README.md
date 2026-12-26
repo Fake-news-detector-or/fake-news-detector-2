@@ -29,31 +29,23 @@ Fake News Detector is more than a binary classification model. It integrates mul
 
 ## System Architecture
 
-The project follows a modular architecture with clearly separated responsibilities.
+The final presentation architecture is organized into four main units. The Classification unit contains Preprocessing, Embedding / Feature Extraction, Simple RNN, and LSTM. Information Retrieval, Recommendation, and Chatbot are separate integrated components connected through the Flask application.
 
-```text
-                       USER
-                         |
-                         v
-                 FLASK WEB APPLICATION
-                         |
-              +----------+----------+
-              |          |          |
-              v          v          v
-          PREDICTION   SEARCH     CHATBOT
-              |          |          |
-              v          v          v
-          ML MODELS   NEWS INDEX  CHAT ENGINE
-              |          |          |
-              |          v          |
-              |     RANKING &       |
-              |     SIMILARITY      |
-              |          |          |
-              +----------+----------+
-                         |
-                         v
-                  RESPONSE TO USER
-```
+![Fake News Detector — System Architecture](Architecture_Images/FakeNews_System_Architecture.svg)
+
+**Open the [full-size system architecture diagram](Architecture_Images/FakeNews_System_Architecture.svg).**
+
+| Architecture unit | Notebook / explanation | Python implementation |
+|---|---|---|
+| Classification — Preprocessing | [preprocessing.ipynb](python_project/notebooks/preprocessing.ipynb) | [preprocessing.py](python_project/preprocessing.py) |
+| Classification — Embedding & Research Model | [embedding.ipynb](python_project/notebooks/embedding.ipynb) | [embedding.py](python_project/embedding.py) |
+| Classification — Simple RNN | [rnn.ipynb](python_project/notebooks/rnn.ipynb) | [rnn.py](python_project/rnn.py) |
+| Classification — LSTM | [lstm.ipynb](python_project/notebooks/lstm.ipynb) | [lstm.py](python_project/lstm.py) |
+| Chatbot | [chatbot.ipynb](python_project/notebooks/chatbot.ipynb) | [chatbot.py](python_project/chatbot.py) |
+| Recommendation System | [recommendation.ipynb](python_project/notebooks/recommendation.ipynb) | [recommendation.py](python_project/recommendation.py) |
+| Ranked List / Information Retrieval | [ranked_list.ipynb](python_project/notebooks/ranked_list.ipynb) | [ranked_list.py](python_project/ranked_list.py) |
+
+The live Flask integration is in [app.py](app.py). The website files are [index.html](web/index.html), [app.js](web/app.js), and [styles.css](web/styles.css). Saved models and evaluation artifacts are stored in [python_project/models/](python_project/models/).
 
 ### Core Architecture Layers
 
